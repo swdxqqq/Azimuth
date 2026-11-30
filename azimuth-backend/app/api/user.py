@@ -10,10 +10,16 @@ from app.schemas.user import (
     PreferencesUpdateRequest,
     FavoriteResponse,
     FavoriteListResponse,
-    FavoriteItem
+    FavoriteItem,
+    UserProfileResponse,
 )
 
 router = APIRouter(prefix="/user", tags=["User"])
+
+
+@router.get("/profile", response_model=UserProfileResponse)
+def get_profile(current_user: User = Depends(get_current_user)):
+    return UserProfileResponse(email=current_user.email)
 
 
 @router.get("/preferences", response_model=PreferencesResponse)

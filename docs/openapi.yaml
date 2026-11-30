@@ -530,6 +530,28 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /user/profile:
+    get:
+      tags:
+        - User
+      summary: Получить профиль текущего пользователя
+      description: Возвращает email пользователя из авторизованной сессии.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Профиль пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+              example:
+                email: user@example.com
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /user/preferences:
     get:
       tags:
@@ -838,6 +860,16 @@ components:
             Индекс человеческого развития (HDI) из набора данных ООН. Шкала 0–1,
             большее значение означает более высокий уровень человеческого развития.
             Год наблюдения в исходном CSV не указан.
+        hdi_rank:
+          type: integer
+          description: Place by HDI among all countries with available data.
+        hdi_rank_total:
+          type: integer
+          description: Number of countries included in the HDI ranking.
+        hdi_category:
+          type: string
+          enum: [Very high, High, Medium, Low]
+          description: UNDP human-development category derived from HDI.
         climate:
           type: number
           format: double
@@ -854,6 +886,12 @@ components:
           type: number
           format: double
           description: Исходный индекс покупательной способности (больше = выше)
+        purchasing_power_rank:
+          type: integer
+          description: Place by purchasing power among all countries with available data.
+        purchasing_power_rank_total:
+          type: integer
+          description: Number of countries included in the purchasing-power ranking.
         property_price_to_income:
           type: number
           format: double
@@ -1169,6 +1207,15 @@ components:
           description: Дата последнего обновления
       required:
         - preferences
+
+    UserProfileResponse:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+        - email
 
     PreferencesUpdateRequest:
       type: object

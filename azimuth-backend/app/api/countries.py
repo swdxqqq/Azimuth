@@ -5,6 +5,7 @@ from app.database import get_db
 from app.models.country import Country, Metric
 from app.models.metrics import EconomicIndicator, NewsArticle
 from app.schemas.country import CountryListResponse, CountryDetailResponse, CountryListItem
+from app.services.metric_ranking import add_country_rank_metadata, get_global_metric_ranks
 
 router = APIRouter(prefix="/countries", tags=["Countries"])
 
@@ -32,6 +33,7 @@ def get_countries(
             query = query.order_by(Country.name.asc())
     
     countries = query.offset((page - 1) * limit).limit(limit).all()
+    metric_ranks = get_global_metric_ranks(db)
     
     result = []
     for country in countries:
@@ -41,6 +43,7 @@ def get_countries(
         ).all()
         
         metrics_dict = {m.metric_type: m.value for m in latest_metrics}
+        add_country_rank_metadata(metrics_dict, country.id, metric_ranks)
         
         result.append(CountryListItem(
             id=country.id,
@@ -78,6 +81,7 @@ def get_country(country_id: int, db: Session = Depends(get_db)):
         metrics_dict = {m.metric_type: m.value for m in latest_metrics}
     else:
         metrics_dict = {}
+    add_country_rank_metadata(metrics_dict, country_id, get_global_metric_ranks(db))
     
     econ_indicators = db.query(EconomicIndicator).filter(
         EconomicIndicator.country_id == country_id

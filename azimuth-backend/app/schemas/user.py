@@ -1,7 +1,11 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 from typing import List, Optional
 from datetime import datetime
 from app.schemas.recommend import Preference, TemperaturePreference
+
+
+class UserProfileResponse(BaseModel):
+    email: EmailStr
 
 
 class PreferencesResponse(BaseModel):
