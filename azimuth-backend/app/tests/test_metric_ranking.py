@@ -1,8 +1,10 @@
 import unittest
+from pathlib import Path
 
 from app.services.metric_ranking import (
     add_country_rank_metadata,
     hdi_category,
+    load_global_metric_ranks,
     rank_metric_records,
 )
 
@@ -39,6 +41,27 @@ class TestMetricRanking(unittest.TestCase):
         self.assertEqual(hdi_category(0.550), "Medium")
         self.assertEqual(hdi_category(0.549), "Low")
         self.assertIsNone(hdi_category(None))
+
+    def test_global_places_use_full_purchasing_power_and_hdi_sources(self):
+        data_dir = Path(__file__).resolve().parents[2] / "data"
+        database_countries = [
+            (1, "Qatar"),
+            (2, "Oman"),
+            (3, "United Kingdom"),
+            (4, "Czech Republic"),
+            (5, "Hong Kong (China)"),
+            (6, "Taiwan"),
+        ]
+
+        ranks = load_global_metric_ranks(data_dir, database_countries)
+
+        self.assertEqual(ranks["purchasing_power"][1][1], 139)
+        self.assertEqual(ranks["purchasing_power"][1][0], 1)
+        self.assertEqual(ranks["purchasing_power"][2][1], 139)
+        self.assertEqual(ranks["hdi"][3][1], 193)
+        self.assertIn(4, ranks["hdi"])
+        self.assertIn(5, ranks["hdi"])
+        self.assertNotIn(6, ranks["hdi"])
 
     def test_country_metadata_exposes_rank_denominator_and_category(self):
         ranks = rank_metric_records([

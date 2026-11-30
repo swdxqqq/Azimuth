@@ -1,11 +1,15 @@
-from typing import Dict, Iterable, Optional, Tuple
+from pathlib import Path
+from typing import Callable, Dict, Iterable, Optional, Tuple
 
+import pandas as pd
 from sqlalchemy.orm import Session
 
-from app.models.country import Metric
+from app.models.country import Country
+from app.services.country_reference import _country_key, _hdi_key, load_hdi_data
 
 
 RANKED_METRICS = ("purchasing_power", "hdi")
+RANK_DATA_YEAR = 2025
 MetricRanks = Dict[str, Dict[int, Tuple[int, int]]]
 
 
@@ -43,12 +47,65 @@ def rank_metric_records(
 
 
 def get_global_metric_ranks(db: Session) -> MetricRanks:
-    records = (
-        db.query(Metric.country_id, Metric.metric_type, Metric.value, Metric.year)
-        .filter(Metric.metric_type.in_(RANKED_METRICS))
-        .all()
+    countries = db.query(Country.id, Country.name).all()
+    return load_global_metric_ranks(
+        Path(__file__).resolve().parents[2] / "data",
+        countries,
     )
-    return rank_metric_records(records)
+
+
+def load_global_metric_ranks(
+    data_dir: Path,
+    countries: Iterable[Tuple[int, str]],
+) -> MetricRanks:
+    """Use full source files, not the current app page or a partial DB import."""
+    purchasing_power_file = data_dir / "cost-of-living_country.csv"
+    frame = pd.read_csv(purchasing_power_file)
+    required = {"Country", "Year", "Local Purchasing Power Index"}
+    if not required.issubset(frame.columns):
+        raise ValueError("Cost-of-living source is missing ranking columns")
+    frame = frame[frame["Year"] == RANK_DATA_YEAR]
+    purchasing_values = (
+        frame.groupby("Country", as_index=False)["Local Purchasing Power Index"]
+        .mean()
+        .itertuples(index=False, name=None)
+    )
+    purchasing_ranks = rank_named_values(purchasing_values, _country_key)
+
+    hdi_values = load_hdi_data(data_dir / "hdi.csv")
+    hdi_ranks = rank_named_values(hdi_values.items(), lambda country: country)
+
+    result: MetricRanks = {"purchasing_power": {}, "hdi": {}}
+    for country_id, country_name in countries:
+        purchasing_rank = purchasing_ranks.get(_country_key(country_name))
+        if purchasing_rank is not None:
+            result["purchasing_power"][country_id] = purchasing_rank
+        hdi_rank = hdi_ranks.get(_hdi_key(country_name))
+        if hdi_rank is not None:
+            result["hdi"][country_id] = hdi_rank
+    return result
+
+
+def rank_named_values(
+    values: Iterable[Tuple[str, Optional[float]]],
+    normalize_name: Callable[[str], str],
+) -> Dict[str, Tuple[int, int]]:
+    normalized_values = [
+        (normalize_name(name), float(value))
+        for name, value in values
+        if name and value is not None and pd.notna(value)
+    ]
+    ordered = sorted(normalized_values, key=lambda item: (-item[1], item[0]))
+    total = len(ordered)
+    ranks: Dict[str, Tuple[int, int]] = {}
+    previous_value: Optional[float] = None
+    previous_rank = 0
+    for position, (name, value) in enumerate(ordered, start=1):
+        rank = previous_rank if value == previous_value else position
+        ranks[name] = (rank, total)
+        previous_value = value
+        previous_rank = rank
+    return ranks
 
 
 def hdi_category(value: Optional[float]) -> Optional[str]:
