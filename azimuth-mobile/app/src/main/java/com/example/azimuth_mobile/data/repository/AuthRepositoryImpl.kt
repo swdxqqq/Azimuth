@@ -16,18 +16,24 @@ class AuthRepositoryImpl @Inject constructor(
 ) : AuthRepository {
 
     override suspend fun login(email: String, password: String): AuthToken {
-        return persistSession(api.login(AuthRequestDto(email, password)).toDomain())
+        return persistSession(api.login(AuthRequestDto(email, password)).toDomain(), email)
     }
 
     override suspend fun register(email: String, password: String): AuthToken {
-        return persistSession(api.register(AuthRequestDto(email, password)).toDomain())
+        return persistSession(api.register(AuthRequestDto(email, password)).toDomain(), email)
     }
 
-    private suspend fun persistSession(token: AuthToken): AuthToken {
+    override suspend fun getCurrentUserEmail(): String {
+        val email = api.getUserProfile().email
+        authTokenStore.saveEmail(email)
+        return email
+    }
+
+    private suspend fun persistSession(token: AuthToken, email: String): AuthToken {
         if (authTokenStore.getUserId() != token.userId) {
             favoriteDao.deleteAll()
         }
-        authTokenStore.save(token)
+        authTokenStore.save(token, email)
         return token
     }
 }

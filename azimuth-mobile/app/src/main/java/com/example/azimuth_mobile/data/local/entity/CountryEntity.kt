@@ -23,5 +23,7 @@ data class CountryEntity(
     val purchasingPower: Double? = null,
     val propertyPriceToIncome: Double? = null,
     val visaScore: Int? = null,
-    val internetSpeed: Double? = null
+    val internetSpeed: Double? = null,
+    val costOfLivingPlusRent: Double? = null,
+    val hdi: Double? = null
 )

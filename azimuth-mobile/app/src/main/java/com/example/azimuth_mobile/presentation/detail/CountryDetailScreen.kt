@@ -1,6 +1,7 @@
 package com.example.azimuth_mobile.presentation.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -35,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -49,6 +51,7 @@ import com.example.azimuth_mobile.domain.model.Country
 import com.example.azimuth_mobile.domain.model.CountryCurrencyRate
 import com.example.azimuth_mobile.domain.model.CountryDetails
 import com.example.azimuth_mobile.domain.model.CountryMetrics
+import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
 import com.example.azimuth_mobile.domain.model.EconomicIndicatorDetail
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
@@ -59,24 +62,54 @@ import java.util.Locale
 fun CountryDetailScreen(
     state: CountryDetailUiState,
     isFavorite: Boolean,
+    onBack: () -> Unit,
     onFavoriteClick: () -> Unit,
     onCompareClick: () -> Unit,
     onRetry: () -> Unit
 ) {
-    when {
-        state.isLoading -> CountryDetailLoadingState()
-        state.error != null -> CountryDetailFailureState(state.error, onRetry)
-        state.details != null -> CountryDetailContent(
-            details = state.details,
-            currencyRate = state.currencyRate,
-            isCurrencyLoading = state.isCurrencyLoading,
-            isEconomyLoading = state.isEconomyLoading,
-            financialScore = state.financialScore,
-            qualityOfLifeScore = state.qualityOfLifeScore,
-            isFavorite = isFavorite,
-            onFavoriteClick = onFavoriteClick,
-            onCompareClick = onCompareClick
-        )
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .padding(start = 8.dp, end = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_arrow_back),
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Text(
+                text = state.details?.country?.name ?: "Country details",
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onBackground,
+                fontFamily = nunitoFamily,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Box(modifier = Modifier.weight(1f)) {
+            when {
+                state.isLoading -> CountryDetailLoadingState()
+                state.error != null -> CountryDetailFailureState(state.error, onRetry)
+                state.details != null -> CountryDetailContent(
+                    details = state.details,
+                    currencyRate = state.currencyRate,
+                    economicHistory = state.economicHistory,
+                    isCurrencyLoading = state.isCurrencyLoading,
+                    isEconomyLoading = state.isEconomyLoading,
+                    isFavorite = isFavorite,
+                    onFavoriteClick = onFavoriteClick,
+                    onCompareClick = onCompareClick
+                )
+            }
+        }
     }
 }
 
@@ -84,26 +117,47 @@ fun CountryDetailScreen(
 private fun CountryDetailContent(
     details: CountryDetails,
     currencyRate: CountryCurrencyRate?,
+    economicHistory: List<EconomicHistoryPoint>,
     isCurrencyLoading: Boolean,
     isEconomyLoading: Boolean,
-    financialScore: Double?,
-    qualityOfLifeScore: Double?,
     isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
     onCompareClick: () -> Unit
 ) {
     val countryMetrics = details.metrics
+    val purchasingPower = countryMetrics?.purchasingPower?.let { value ->
+        MetricHeadline(
+            label = "Local Purchasing Power",
+            value = formatNumber(value),
+            caption = rankingCaption(
+                countryMetrics.purchasingPowerRank,
+                countryMetrics.purchasingPowerRankTotal
+            )
+        )
+    }
+    val hdiHeadline = MetricHeadline(
+        label = "Human Development Index (HDI)",
+        value = countryMetrics?.hdi?.let { String.format(Locale.US, "%.3f", it) } ?: "—",
+        caption = if (countryMetrics?.hdi == null) {
+            "HDI is not available for this country"
+        } else {
+            listOfNotNull(
+                hdiCategoryCaption(countryMetrics.hdiCategory),
+                rankingCaption(countryMetrics.hdiRank, countryMetrics.hdiRankTotal)
+            ).joinToString(" · ").takeIf(String::isNotBlank)
+        }
+    )
     val financialMetrics = listOfNotNull(
         indexMetric("Cost of Living Index", countryMetrics?.costOfLiving),
         indexMetric("Rent Index", countryMetrics?.rentIndex),
-        indexMetric("Purchasing Power Index", countryMetrics?.purchasingPower),
+        indexMetric("Cost of Living + Rent", countryMetrics?.costOfLivingPlusRent),
         indexMetric("Property Price to Income Ratio", countryMetrics?.propertyPriceToIncome)
     ) + economicIndicatorMetrics(details.economicIndicators.orEmpty(), isEconomyLoading)
     val qualityMetrics = listOfNotNull(
-        indexMetric("Quality of Life Index", countryMetrics?.qualityOfLife),
         indexMetric("Safety Index", countryMetrics?.safety),
         indexMetric("Healthcare Index", countryMetrics?.healthCare),
         indexMetric("Pollution Index", countryMetrics?.pollution),
+        indexMetric("Traffic Index", countryMetrics?.traffic),
         countryMetrics?.internetSpeed?.let {
             DetailMetric("Internet Speed", "${formatNumber(it)} Mbps")
         }
@@ -127,18 +181,21 @@ private fun CountryDetailContent(
             item {
                 MetricDataCard(
                     title = "Financials",
-                    overallScore = financialScore,
+                    headline = purchasingPower,
                     metrics = financialMetrics
                 )
             }
         }
-        if (qualityMetrics.isNotEmpty()) {
+        item {
+            MetricDataCard(
+                title = "Living Conditions",
+                headline = hdiHeadline,
+                metrics = qualityMetrics
+            )
+        }
+        if (economicHistory.isNotEmpty()) {
             item {
-                MetricDataCard(
-                    title = "Quality of Life",
-                    overallScore = qualityOfLifeScore,
-                    metrics = qualityMetrics
-                )
+                EconomicTrendsCard(history = economicHistory)
             }
         }
         countryMetrics?.climate?.let { climateScore ->
@@ -285,7 +342,7 @@ private fun ClimateScoreCard(score: Double, onInfoClick: () -> Unit) {
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Outlined.HelpOutline,
+                            painter = painterResource(id = R.drawable.ic_help_outline),
                             contentDescription = "How Climate Score is calculated",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
@@ -302,7 +359,7 @@ private fun ClimateScoreCard(score: Double, onInfoClick: () -> Unit) {
 @Composable
 private fun MetricDataCard(
     title: String,
-    overallScore: Double?,
+    headline: MetricHeadline? = null,
     metrics: List<DetailMetric>
 ) {
     Surface(
@@ -319,15 +376,32 @@ private fun MetricDataCard(
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(12.dp))
-            if (overallScore != null) {
-                ScoreValue(overallScore, "relative score · out of 10")
-            } else {
+            if (headline != null) {
                 Text(
-                    text = "Overall score unavailable",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = nunitoSansFamily,
-                    fontSize = 13.sp
+                    text = headline.value,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontFamily = nunitoFamily,
+                    fontSize = 52.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 56.sp
                 )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = headline.label,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontFamily = nunitoFamily,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                headline.caption?.let { caption ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = nunitoSansFamily,
+                        fontSize = 12.sp
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
             MetricGrid(metrics)
@@ -338,6 +412,12 @@ private fun MetricDataCard(
 private data class DetailMetric(
     val label: String,
     val value: String
+)
+
+private data class MetricHeadline(
+    val label: String,
+    val value: String,
+    val caption: String? = null
 )
 
 @Composable
@@ -413,6 +493,13 @@ private fun ReferenceInfoCard(
         currencyCode != null -> currencyCode.uppercase(Locale.ROOT)
         else -> "Not available"
     }
+    val exchangeRateValue = when {
+        isCurrencyLoading -> "Loading..."
+        currencyCode != null && currencyRate != null ->
+            "1 ${currencyCode.uppercase(Locale.ROOT)} = " +
+                "${formatExchangeRate(currencyRate.rateToUsd)} USD"
+        else -> "Not available"
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -433,6 +520,7 @@ private fun ReferenceInfoCard(
             )
             ReferenceInfoRow("Language", formatLanguages(details.languages))
             ReferenceInfoRow("Currency", currencyValue)
+            ReferenceInfoRow("Exchange rate", exchangeRateValue)
             ReferenceInfoRow("Time Zone", details.timezone?.takeIf(String::isNotBlank) ?: "Not available")
             ReferenceInfoRow(
                 "Visa-free destinations",
@@ -441,6 +529,174 @@ private fun ReferenceInfoCard(
         }
     }
 }
+
+@Composable
+private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
+    val points = history.filter { it.year in 2020..2025 }.sortedBy { it.year }
+    if (points.isEmpty()) return
+
+    var selectedYear by remember(points) { mutableStateOf(points.last().year) }
+    val selectedPoint = points.firstOrNull { it.year == selectedYear } ?: points.last()
+    val series = listOf(
+        EconomicSeries("GDP per capita (USD)", MaterialTheme.colorScheme.primary) { it.gdpPerCapita },
+        EconomicSeries("Inflation (%)", Color(0xFF85966D)) { it.inflation },
+        EconomicSeries("Unemployment (%)", Color(0xFFB96F63)) { it.unemployment }
+    )
+    val guideColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                text = "Economic Trends",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontFamily = nunitoFamily,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "IMF WEO · 2020–2024 actual · 2025 estimate",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = nunitoSansFamily,
+                fontSize = 12.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+            ) {
+                val left = 6.dp.toPx()
+                val right = size.width - 6.dp.toPx()
+                val top = 10.dp.toPx()
+                val bottom = size.height - 10.dp.toPx()
+                for (line in 0..2) {
+                    val y = top + (bottom - top) * line / 2f
+                    drawLine(
+                        color = guideColor,
+                        start = Offset(left, y),
+                        end = Offset(right, y),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
+
+                val firstYear = points.first().year
+                val lastYear = points.last().year
+                series.forEach { metric ->
+                    val values = points.map { point ->
+                        metric.value(point)?.takeIf { it.isFinite() }
+                    }
+                    val finiteValues = values.filterNotNull()
+                    if (finiteValues.isEmpty()) return@forEach
+                    val minimum = finiteValues.minOrNull() ?: return@forEach
+                    val maximum = finiteValues.maxOrNull() ?: return@forEach
+                    val coordinates = points.mapIndexed { index, point ->
+                        val value = values[index]
+                        if (value == null) {
+                            null
+                        } else {
+                            val yearFraction = if (lastYear == firstYear) 0.5f else {
+                                (point.year - firstYear).toFloat() / (lastYear - firstYear)
+                            }
+                            val valueFraction = if (maximum == minimum) 0.5f else {
+                                ((value - minimum) / (maximum - minimum)).toFloat()
+                            }
+                            Offset(
+                                x = left + (right - left) * yearFraction,
+                                y = bottom - (bottom - top) * valueFraction
+                            )
+                        }
+                    }
+                    for (index in 0 until coordinates.lastIndex) {
+                        val start = coordinates[index]
+                        val end = coordinates[index + 1]
+                        if (start != null && end != null) {
+                            drawLine(
+                                color = metric.color,
+                                start = start,
+                                end = end,
+                                strokeWidth = 3.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                        }
+                    }
+                    coordinates.filterNotNull().forEach { point ->
+                        drawCircle(color = metric.color, radius = 4.dp.toPx(), center = point)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                points.forEach { point ->
+                    val selected = point.year == selectedYear
+                    Surface(
+                        onClick = { selectedYear = point.year },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.background
+                    ) {
+                        Box(
+                            modifier = Modifier.height(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = point.year.toString(),
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontFamily = nunitoSansFamily,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            MetricGrid(
+                listOf(
+                    DetailMetric("GDP per capita", selectedPoint.gdpPerCapita?.let(::formatUsd) ?: "—"),
+                    DetailMetric("Inflation", selectedPoint.inflation?.let { "${formatNumber(it)}%" } ?: "—"),
+                    DetailMetric("Unemployment", selectedPoint.unemployment?.let { "${formatNumber(it)}%" } ?: "—")
+                )
+            )
+            Spacer(Modifier.height(12.dp))
+            series.forEach { metric ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(metric.color)
+                    )
+                    Text(
+                        text = metric.label,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = nunitoSansFamily,
+                        fontSize = 12.sp
+                    )
+                }
+                Spacer(Modifier.height(5.dp))
+            }
+        }
+    }
+}
+
+private data class EconomicSeries(
+    val label: String,
+    val color: Color,
+    val value: (EconomicHistoryPoint) -> Double?
+)
 
 @Composable
 private fun ReferenceInfoRow(label: String, value: String) {
@@ -612,7 +868,16 @@ private fun economicIndicatorMetrics(
     fun metric(key: String, title: String, format: (Double) -> String): DetailMetric {
         val indicator = indicators[key]
         return when {
-            indicator != null -> DetailMetric("$title · ${indicator.year}", format(indicator.value))
+            indicator != null -> {
+                val isEstimate = indicator.year == 2025 ||
+                    indicator.source?.contains("estimate", ignoreCase = true) == true
+                val estimateLabel = if (isEstimate) {
+                    " estimate"
+                } else {
+                    ""
+                }
+                DetailMetric("$title · ${indicator.year}$estimateLabel", format(indicator.value))
+            }
             isLoading -> DetailMetric(title, "Loading...")
             else -> DetailMetric(title, "Not available")
         }
@@ -668,5 +933,22 @@ private fun formatLanguages(languages: List<String>?): String {
 
 private fun formatNumber(value: Double): String = String.format(Locale.US, "%.1f", value)
 
+private fun rankingCaption(rank: Int?, total: Int?): String? = rank?.let {
+    if (total != null) "Global rank #$it of $total countries" else "Global rank #$it"
+}
+
+private fun hdiCategoryCaption(category: String?): String? = when (category) {
+    "Very high" -> "Very high human development"
+    "High" -> "High human development"
+    "Medium" -> "Medium human development"
+    "Low" -> "Low human development"
+    else -> null
+}
+
 private fun formatUsd(value: Double): String =
     "\$" + NumberFormat.getNumberInstance(Locale.US).format(value.toLong())
+
+private fun formatExchangeRate(value: Double): String = NumberFormat.getNumberInstance(Locale.US).apply {
+    minimumFractionDigits = 2
+    maximumFractionDigits = 6
+}.format(value)

@@ -21,16 +21,24 @@ data class CountryListItemDto(
 
 data class CountryMetricsDto(
     @SerializedName("cost_of_living") val costOfLiving: Double?,
-    @SerializedName(value = "rent", alternate = ["rent_index"]) val rentIndex: Double?,
+    @SerializedName(value = "rent_index", alternate = ["rent"]) val rentIndex: Double?,
     val safety: Double?,
     val healthcare: Double?,
-    val pollution: Double?,
+    @SerializedName(value = "cleanliness", alternate = ["pollution"]) val pollution: Double?,
     @SerializedName("quality_of_life") val qualityOfLife: Double?,
     val climate: Double?,
     @SerializedName("purchasing_power") val purchasingPower: Double?,
     @SerializedName("property_price_to_income") val propertyPriceToIncome: Double?,
     @SerializedName("visa_score") val visaScore: Int?,
-    @SerializedName("internet_speed") val internetSpeed: Double?
+    @SerializedName("internet_speed") val internetSpeed: Double?,
+    @SerializedName("traffic") val traffic: Double? = null,
+    @SerializedName("cost_of_living_plus_rent") val costOfLivingPlusRent: Double? = null,
+    @SerializedName("hdi") val hdi: Double? = null,
+    @SerializedName("purchasing_power_rank") val purchasingPowerRank: Int? = null,
+    @SerializedName("purchasing_power_rank_total") val purchasingPowerRankTotal: Int? = null,
+    @SerializedName("hdi_rank") val hdiRank: Int? = null,
+    @SerializedName("hdi_rank_total") val hdiRankTotal: Int? = null,
+    @SerializedName("hdi_category") val hdiCategory: String? = null
 )
 
 data class CountryDetailResponseDto(

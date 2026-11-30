@@ -13,6 +13,7 @@ import com.example.azimuth_mobile.data.remote.dto.PreferencesUpdateRequestDto
 import com.example.azimuth_mobile.data.remote.dto.RecommendationRequestDto
 import com.example.azimuth_mobile.data.remote.dto.RecommendationResponseDto
 import com.example.azimuth_mobile.data.remote.dto.UserPreferencesResponseDto
+import com.example.azimuth_mobile.data.remote.dto.UserProfileDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -53,6 +54,9 @@ interface AzimuthApi {
 
     @POST("auth/login")
     suspend fun login(@Body request: AuthRequestDto): AuthResponseDto
+
+    @GET("user/profile")
+    suspend fun getUserProfile(): UserProfileDto
 
     @GET("user/favorites")
     suspend fun getFavorites(): FavoriteListResponseDto

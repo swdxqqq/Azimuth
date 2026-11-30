@@ -46,6 +46,7 @@ import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.model.CountryListItem
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
+import java.util.Locale
 
 private val regions = listOf("All", "Europe", "Asia", "Africa", "America", "Oceania")
 
@@ -57,14 +58,16 @@ fun CatalogScreen(
     onFavoriteClicked: (Int) -> Unit,
     onCountryClicked: (Int) -> Unit,
     onRetry: () -> Unit,
-    onFilterClick: () -> Unit
+    onFilterClick: () -> Unit,
+    onAccountClick: () -> Unit
 ) {
     when {
         state.isLoading -> CatalogLoadingState()
         state.error != null -> CatalogFailureState(
             error = state.error,
             onRetry = onRetry,
-            onFilterClick = onFilterClick
+            onFilterClick = onFilterClick,
+            onAccountClick = onAccountClick
         )
         else -> CatalogContent(
             state = state,
@@ -72,7 +75,8 @@ fun CatalogScreen(
             onRegionSelected = onRegionSelected,
             onFavoriteClicked = onFavoriteClicked,
             onCountryClicked = onCountryClicked,
-            onFilterClick = onFilterClick
+            onFilterClick = onFilterClick,
+            onAccountClick = onAccountClick
         )
     }
 }
@@ -84,7 +88,8 @@ private fun CatalogContent(
     onRegionSelected: (String) -> Unit,
     onFavoriteClicked: (Int) -> Unit,
     onCountryClicked: (Int) -> Unit,
-    onFilterClick: () -> Unit
+    onFilterClick: () -> Unit,
+    onAccountClick: () -> Unit
 ) {
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -95,6 +100,7 @@ private fun CatalogContent(
             CatalogHeader(
                 title = "Find your country",
                 onFilterClick = onFilterClick,
+                onAccountClick = onAccountClick,
                 modifier = Modifier.padding(top = 12.dp)
             )
             Spacer(Modifier.height(20.dp))
@@ -135,6 +141,7 @@ private fun CatalogContent(
 private fun CatalogHeader(
     title: String,
     onFilterClick: () -> Unit,
+    onAccountClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -146,26 +153,48 @@ private fun CatalogHeader(
     ) {
         Text(
             text = title,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
             fontSize = 26.sp,
             fontWeight = FontWeight.ExtraBold,
-            lineHeight = 29.sp
+            lineHeight = 29.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .clickable(role = Role.Button, onClick = onFilterClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_tune),
-                contentDescription = "Set priorities",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .clickable(role = Role.Button, onClick = onFilterClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_tune),
+                    contentDescription = "Set priorities",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .clickable(role = Role.Button, onClick = onAccountClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_account_circle),
+                    contentDescription = "Account",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
         }
     }
 }
@@ -268,6 +297,8 @@ fun CountryCard(
     isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
     onCountryClick: (() -> Unit)? = null,
+    recommendationRank: Int? = null,
+    recommendationScore: Double? = null,
     modifier: Modifier = Modifier
 ) {
     val country = item.country
@@ -357,6 +388,33 @@ fun CountryCard(
                 overflow = TextOverflow.Ellipsis
             )
         }
+        if (recommendationRank != null || recommendationScore != null) {
+            Column(
+                modifier = Modifier.padding(end = 8.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                recommendationRank?.let { rank ->
+                    Text(
+                        text = rank.toString(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontFamily = nunitoFamily,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+                recommendationScore?.let { score ->
+                    Text(
+                        text = "Score ${String.format(Locale.US, "%.3f", score)}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = nunitoSansFamily,
+                        fontSize = 12.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -422,7 +480,8 @@ private fun CatalogEmptyState(modifier: Modifier = Modifier) {
 private fun CatalogFailureState(
     error: CatalogError,
     onRetry: () -> Unit,
-    onFilterClick: () -> Unit
+    onFilterClick: () -> Unit,
+    onAccountClick: () -> Unit
 ) {
     val isOffline = error == CatalogError.NoInternet
     Box(Modifier.fillMaxSize()) {
@@ -434,6 +493,7 @@ private fun CatalogFailureState(
             CatalogHeader(
                 title = "Find your country",
                 onFilterClick = onFilterClick,
+                onAccountClick = onAccountClick,
                 modifier = Modifier.padding(top = 12.dp)
             )
         }

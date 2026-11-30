@@ -13,6 +13,15 @@ data class EconomyResponseDto(
     val year: Int,
     @SerializedName("gdp_per_capita") val gdpPerCapita: Double?,
     val inflation: Double?,
+    val unemployment: Double?,
+    val history: List<EconomyHistoryPointDto>? = null,
+    @SerializedName("is_estimate") val isEstimate: Boolean = false
+)
+
+data class EconomyHistoryPointDto(
+    val year: Int,
+    @SerializedName("gdp_per_capita") val gdpPerCapita: Double?,
+    val inflation: Double?,
     val unemployment: Double?
 )
 

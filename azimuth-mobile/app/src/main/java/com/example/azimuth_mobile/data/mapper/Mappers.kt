@@ -8,6 +8,7 @@ import com.example.azimuth_mobile.data.remote.dto.CountryCurrencyRateResponseDto
 import com.example.azimuth_mobile.data.remote.dto.CountryDetailResponseDto
 import com.example.azimuth_mobile.data.remote.dto.CountryListItemDto
 import com.example.azimuth_mobile.data.remote.dto.CountryMetricsDto
+import com.example.azimuth_mobile.data.remote.dto.EconomyHistoryPointDto
 import com.example.azimuth_mobile.data.remote.dto.EconomyResponseDto
 import com.example.azimuth_mobile.data.remote.dto.FavoriteCountryDto
 import com.example.azimuth_mobile.data.remote.dto.NewsArticleDto
@@ -17,11 +18,13 @@ import com.example.azimuth_mobile.data.remote.dto.TemperaturePreferenceDto
 import com.example.azimuth_mobile.data.remote.dto.UserPreferencesResponseDto
 import com.example.azimuth_mobile.domain.model.AuthToken
 import com.example.azimuth_mobile.domain.model.Country
+import com.example.azimuth_mobile.domain.model.CountryEconomy
 import com.example.azimuth_mobile.domain.model.CountryCurrencyRate
 import com.example.azimuth_mobile.domain.model.CountryDetails
 import com.example.azimuth_mobile.domain.model.CountryListItem
 import com.example.azimuth_mobile.domain.model.CountryMetrics
 import com.example.azimuth_mobile.domain.model.EconomicIndicatorDetail
+import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
 import com.example.azimuth_mobile.domain.model.FavoriteCountry
 import com.example.azimuth_mobile.domain.model.NewsArticle
 import com.example.azimuth_mobile.domain.model.Preference
@@ -54,7 +57,15 @@ fun CountryMetricsDto.toDomain(): CountryMetrics = CountryMetrics(
     purchasingPower = purchasingPower,
     propertyPriceToIncome = propertyPriceToIncome,
     visaScore = visaScore,
-    internetSpeed = internetSpeed
+    internetSpeed = internetSpeed,
+    traffic = traffic,
+    costOfLivingPlusRent = costOfLivingPlusRent,
+    hdi = hdi,
+    purchasingPowerRank = purchasingPowerRank,
+    purchasingPowerRankTotal = purchasingPowerRankTotal,
+    hdiRank = hdiRank,
+    hdiRankTotal = hdiRankTotal,
+    hdiCategory = hdiCategory
 )
 
 // CountryDetail
@@ -83,13 +94,22 @@ fun CountryDetailResponseDto.toDomain(): CountryDetails = CountryDetails(
     timezone = timezone
 )
 
-fun EconomyResponseDto.toEconomicIndicators(): Map<String, EconomicIndicatorDetail> = buildMap {
-    gdpPerCapita?.let {
-        put("gdp_per_capita", EconomicIndicatorDetail(it, year, "IMF WEO"))
-    }
-    inflation?.let { put("inflation", EconomicIndicatorDetail(it, year, "IMF WEO")) }
-    unemployment?.let { put("unemployment", EconomicIndicatorDetail(it, year, "IMF WEO")) }
-}
+fun EconomyHistoryPointDto.toDomain(): EconomicHistoryPoint = EconomicHistoryPoint(
+    year = year,
+    gdpPerCapita = gdpPerCapita,
+    inflation = inflation,
+    unemployment = unemployment
+)
+
+fun EconomyResponseDto.toDomainEconomy(): CountryEconomy = CountryEconomy(
+    countryId = countryId,
+    year = year,
+    gdpPerCapita = gdpPerCapita,
+    inflation = inflation,
+    unemployment = unemployment,
+    history = history.orEmpty().map { it.toDomain() },
+    isEstimate = isEstimate
+)
 
 // NewsArticle
 fun NewsArticleDto.toDomain(): NewsArticle = NewsArticle(
@@ -119,7 +139,9 @@ fun CountryListItemDto.toEntity(): CountryEntity = CountryEntity(
     purchasingPower = metrics?.purchasingPower,
     propertyPriceToIncome = metrics?.propertyPriceToIncome,
     visaScore = metrics?.visaScore,
-    internetSpeed = metrics?.internetSpeed
+    internetSpeed = metrics?.internetSpeed,
+    costOfLivingPlusRent = metrics?.costOfLivingPlusRent,
+    hdi = metrics?.hdi
 )
 
 // CountryEntity → CountryListItem (из кэша)
@@ -145,7 +167,9 @@ fun CountryEntity.toDomainListItem(): CountryListItem = CountryListItem(
         purchasingPower = purchasingPower,
         propertyPriceToIncome = propertyPriceToIncome,
         visaScore = visaScore,
-        internetSpeed = internetSpeed
+        internetSpeed = internetSpeed,
+        costOfLivingPlusRent = costOfLivingPlusRent,
+        hdi = hdi
     )
 )
 

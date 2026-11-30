@@ -3,8 +3,8 @@ package com.example.azimuth_mobile.presentation.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.azimuth_mobile.domain.model.CountryCurrencyRate
-import com.example.azimuth_mobile.domain.model.CountryListItem
 import com.example.azimuth_mobile.domain.model.CountryDetails
+import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
 import com.example.azimuth_mobile.domain.usecase.GetCountryDetailsUseCase
 import com.example.azimuth_mobile.domain.usecase.GetCurrencyRateUseCase
 import com.example.azimuth_mobile.domain.usecase.GetCountryEconomyUseCase
@@ -29,8 +29,7 @@ data class CountryDetailUiState(
     val countryId: Int? = null,
     val details: CountryDetails? = null,
     val currencyRate: CountryCurrencyRate? = null,
-    val financialScore: Double? = null,
-    val qualityOfLifeScore: Double? = null,
+    val economicHistory: List<EconomicHistoryPoint> = emptyList(),
     val isLoading: Boolean = true,
     val isCurrencyLoading: Boolean = false,
     val isEconomyLoading: Boolean = false,
@@ -47,27 +46,15 @@ class CountryDetailViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
     private var loadJob: Job? = null
 
-    fun loadCountry(countryId: Int, catalog: List<CountryListItem> = emptyList()) {
+    fun loadCountry(countryId: Int) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.value = CountryDetailUiState(countryId = countryId)
             try {
                 val details = getCountryDetails(countryId)
-                val financialScore = CountryScoreCalculator.financialScore(
-                    countryId = countryId,
-                    metrics = details.metrics,
-                    catalog = catalog
-                )
-                val qualityOfLifeScore = CountryScoreCalculator.qualityOfLifeScore(
-                    countryId = countryId,
-                    metrics = details.metrics,
-                    catalog = catalog
-                )
                 _uiState.update {
                     it.copy(
                         details = details,
-                        financialScore = financialScore,
-                        qualityOfLifeScore = qualityOfLifeScore,
                         isLoading = false,
                         isCurrencyLoading = true,
                         isEconomyLoading = true
@@ -86,9 +73,11 @@ class CountryDetailViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         details = details.copy(
-                            economicIndicators = details.economicIndicators.orEmpty() + economy.orEmpty()
+                            economicIndicators = details.economicIndicators.orEmpty() +
+                                economy?.latestIndicators().orEmpty()
                         ),
                         currencyRate = rate,
+                        economicHistory = economy?.chartPoints().orEmpty(),
                         isCurrencyLoading = false,
                         isEconomyLoading = false
                     )

@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,16 +54,25 @@ import com.example.azimuth_mobile.presentation.catalog.CatalogViewModel
 import com.example.azimuth_mobile.presentation.catalog.CountryCard
 import com.example.azimuth_mobile.presentation.catalog.CatalogUiState
 import com.example.azimuth_mobile.presentation.catalog.PriorityBottomSheet
+import com.example.azimuth_mobile.presentation.auth.AuthScreen
+import com.example.azimuth_mobile.presentation.auth.SessionViewModel
+import com.example.azimuth_mobile.presentation.profile.ProfileScreen
 import com.example.azimuth_mobile.presentation.compare.CompareScreen
 import com.example.azimuth_mobile.presentation.detail.CountryDetailScreen
 import com.example.azimuth_mobile.presentation.detail.CountryDetailViewModel
+import com.example.azimuth_mobile.presentation.recommendations.RecommendationsScreen
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 
 private object Routes {
+    const val Session = "session"
     const val Catalog = "catalog"
     const val Favorites = "favorites"
     const val Compare = "compare"
+    const val Auth = "auth"
+    const val AuthRequired = "auth_required"
+    const val Profile = "profile"
+    const val Recommendations = "recommendations"
     const val CountryDetail = "country_detail"
     const val CountryDetailPattern = "$CountryDetail/{countryId}"
 }
@@ -73,37 +83,65 @@ fun AzimuthNavigation() {
     val viewModel: CatalogViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsState()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = currentBackStackEntry?.destination?.route ?: Routes.Catalog
+    val currentRoute = currentBackStackEntry?.destination?.route ?: Routes.Session
     var showPriorities by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            BottomNavigationBar(
-                selectedRoute = if (currentRoute.startsWith(Routes.CountryDetail)) {
-                    Routes.Catalog
-                } else {
-                    currentRoute
-                },
-                onNavigate = { route ->
-                    if (route == Routes.Catalog && currentRoute != Routes.Catalog) {
-                        if (!navController.popBackStack(Routes.Catalog, inclusive = false)) {
-                            navigateTo(navController, Routes.Catalog)
-                        }
+            if (
+                currentRoute != Routes.Session &&
+                currentRoute != Routes.Auth &&
+                currentRoute != Routes.AuthRequired &&
+                currentRoute != Routes.Recommendations &&
+                currentRoute != Routes.Profile
+            ) {
+                BottomNavigationBar(
+                    selectedRoute = if (currentRoute.startsWith(Routes.CountryDetail)) {
+                        Routes.Catalog
                     } else {
-                        navigateTo(navController, route)
+                        currentRoute
+                    },
+                    onNavigate = { route ->
+                        if (route == Routes.Catalog && currentRoute != Routes.Catalog) {
+                            if (!navController.popBackStack(Routes.Catalog, inclusive = false)) {
+                                navigateTo(navController, Routes.Catalog)
+                            }
+                        } else {
+                            navigateTo(navController, route)
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Routes.Catalog,
+            startDestination = Routes.Session,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            composable(Routes.Session) {
+                val sessionViewModel: SessionViewModel = hiltViewModel()
+                val sessionState by sessionViewModel.uiState.collectAsState()
+                LaunchedEffect(sessionState.isChecking, sessionState.isAuthenticated) {
+                    if (!sessionState.isChecking) {
+                        val startRoute = if (sessionState.isAuthenticated) {
+                            Routes.Catalog
+                        } else {
+                            Routes.AuthRequired
+                        }
+                        navController.navigate(startRoute) {
+                            popUpTo(Routes.Session) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
+            }
             composable(Routes.Catalog) {
                 CatalogScreen(
                     state = state,
@@ -114,7 +152,58 @@ fun AzimuthNavigation() {
                         navController.navigate("${Routes.CountryDetail}/$countryId")
                     },
                     onRetry = viewModel::loadCountries,
-                    onFilterClick = { showPriorities = true }
+                    onFilterClick = { showPriorities = true },
+                    onAccountClick = { navController.navigate(Routes.Profile) }
+                )
+            }
+            composable(Routes.Auth) {
+                AuthScreen(
+                    onBack = {
+                        if (!navController.popBackStack()) navigateTo(navController, Routes.Catalog)
+                    },
+                    onAuthenticated = {
+                        if (!navController.popBackStack(Routes.Catalog, inclusive = false)) {
+                            navigateTo(navController, Routes.Catalog)
+                        }
+                    }
+                )
+            }
+            composable(Routes.AuthRequired) {
+                AuthScreen(
+                    onBack = {},
+                    onAuthenticated = {
+                        navController.navigate(Routes.Catalog) {
+                            popUpTo(Routes.AuthRequired) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    showBack = false
+                )
+            }
+            composable(Routes.Profile) {
+                ProfileScreen(
+                    onBack = {
+                        if (!navController.popBackStack()) navigateTo(navController, Routes.Catalog)
+                    },
+                    onLoggedOut = {
+                        navController.navigate(Routes.AuthRequired) {
+                            popUpTo(Routes.Catalog) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+            composable(Routes.Recommendations) {
+                RecommendationsScreen(
+                    state = state,
+                    onBack = {
+                        if (!navController.popBackStack()) navigateTo(navController, Routes.Catalog)
+                    },
+                    onRetry = viewModel::retryRecommendations,
+                    onCountryClick = { countryId ->
+                        navController.navigate("${Routes.CountryDetail}/$countryId")
+                    },
+                    onFavoriteClick = viewModel::toggleFavorite
                 )
             }
             composable(Routes.Favorites) {
@@ -138,18 +227,21 @@ fun AzimuthNavigation() {
                 val countryId = requireNotNull(backStackEntry.arguments?.getInt("countryId"))
                 val detailViewModel: CountryDetailViewModel = hiltViewModel()
                 val detailState by detailViewModel.uiState.collectAsState()
-                LaunchedEffect(countryId, state.countries) {
-                    detailViewModel.loadCountry(countryId, state.countries)
+                LaunchedEffect(countryId) {
+                    detailViewModel.loadCountry(countryId)
                 }
                 CountryDetailScreen(
                     state = detailState,
                     isFavorite = countryId in state.favoriteIds,
+                    onBack = {
+                        if (!navController.popBackStack()) navigateTo(navController, Routes.Catalog)
+                    },
                     onFavoriteClick = { viewModel.toggleFavorite(countryId) },
                     onCompareClick = {
                         viewModel.addToCompare(countryId)
                         navigateTo(navController, Routes.Compare)
                     },
-                    onRetry = { detailViewModel.loadCountry(countryId, state.countries) }
+                    onRetry = { detailViewModel.loadCountry(countryId) }
                 )
             }
         }
@@ -158,7 +250,11 @@ fun AzimuthNavigation() {
     if (showPriorities) {
         PriorityBottomSheet(
             onDismiss = { showPriorities = false },
-            onApply = { showPriorities = false }
+            onApply = { preferences, temperaturePreference ->
+                showPriorities = false
+                viewModel.loadRecommendations(preferences, temperaturePreference)
+                navController.navigate(Routes.Recommendations)
+            }
         )
     }
 }

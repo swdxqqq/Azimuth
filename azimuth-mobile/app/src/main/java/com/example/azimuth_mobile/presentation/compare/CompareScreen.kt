@@ -21,8 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -65,9 +63,12 @@ private data class ComparisonMetric(
 private val comparisonMetrics = listOf(
     ComparisonMetric("Cost of Living Index", CountryMetrics::costOfLiving),
     ComparisonMetric("Rent Index", CountryMetrics::rentIndex),
+    ComparisonMetric("Cost of Living + Rent", CountryMetrics::costOfLivingPlusRent),
     ComparisonMetric("Purchasing Power Index", CountryMetrics::purchasingPower),
     ComparisonMetric("Property Price to Income Ratio", CountryMetrics::propertyPriceToIncome),
-    ComparisonMetric("Quality of Life Index", CountryMetrics::qualityOfLife),
+    ComparisonMetric("Human Development Index (HDI)", CountryMetrics::hdi) { value ->
+        String.format(Locale.US, "%.3f", value)
+    },
     ComparisonMetric("Safety Index", CountryMetrics::safety),
     ComparisonMetric("Healthcare Index", CountryMetrics::healthCare),
     ComparisonMetric("Pollution Index", CountryMetrics::pollution),
@@ -229,7 +230,7 @@ private fun ComparedCountryChip(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Outlined.Close,
+                painter = painterResource(id = R.drawable.ic_close),
                 contentDescription = "Remove ${item.country.name}",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)

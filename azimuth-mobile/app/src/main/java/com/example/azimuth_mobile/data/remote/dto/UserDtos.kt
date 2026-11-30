@@ -14,6 +14,10 @@ data class AuthResponseDto(
     @SerializedName("user_id") val userId: Int
 )
 
+data class UserProfileDto(
+    val email: String
+)
+
 data class FavoriteListResponseDto(
     val favorites: List<FavoriteCountryDto>,
     val total: Int
