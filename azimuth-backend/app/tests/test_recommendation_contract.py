@@ -32,6 +32,19 @@ def _load_metric_key_migration():
     return migration
 
 
+def _load_cleanliness_migration():
+    migration_path = (
+        Path(__file__).resolve().parents[2]
+        / "alembic"
+        / "versions"
+        / "04be9d73c2a8_rename_pollution_metric_to_cleanliness.py"
+    )
+    spec = importlib.util.spec_from_file_location("cleanliness_metric_migration", migration_path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    return migration
+
+
 class _FakeQuery:
     def __init__(self, records):
         self.records = records
@@ -134,6 +147,88 @@ class TestRecommendationContract(unittest.TestCase):
 
         self.assertEqual(legacy_request.preferences[0].metric, "rent_index")
         self.assertEqual(canonical_metric_key("Rent Index"), "rent_index")
+
+    def test_legacy_pollution_metric_is_normalized_to_cleanliness(self):
+        legacy_request = RecommendationRequest(
+            preferences=[Preference(metric="pollution", priority=5, enabled=True)]
+        )
+
+        self.assertEqual(legacy_request.preferences[0].metric, "cleanliness")
+        self.assertEqual(canonical_metric_key("Pollution Index"), "cleanliness")
+
+    def test_pollution_database_rows_and_preferences_migrate_to_cleanliness(self):
+        migration = _load_cleanliness_migration()
+        metadata = sa.MetaData()
+        metrics = sa.Table(
+            "metrics",
+            metadata,
+            sa.Column("id", sa.Integer, primary_key=True),
+            sa.Column("country_id", sa.Integer, nullable=False),
+            sa.Column("year", sa.Integer, nullable=False),
+            sa.Column("metric_type", sa.String(50), nullable=False),
+            sa.Column("value", sa.Float, nullable=False),
+        )
+        user_preferences = sa.Table(
+            "user_preferences",
+            metadata,
+            sa.Column("id", sa.Integer, primary_key=True),
+            sa.Column("user_id", sa.Integer, nullable=False),
+            sa.Column("metric_type", sa.String(50), nullable=False),
+            sa.Column("priority", sa.Integer, nullable=False),
+            sa.Column("enabled", sa.Boolean, nullable=False),
+            sa.UniqueConstraint("user_id", "metric_type"),
+        )
+        migration_engine = sa.create_engine("sqlite:///:memory:")
+
+        with migration_engine.begin() as connection:
+            metadata.create_all(connection)
+            connection.execute(metrics.insert(), [
+                {"id": 1, "country_id": 1, "year": 2025, "metric_type": "pollution", "value": 35.6},
+                {"id": 2, "country_id": 1, "year": 2025, "metric_type": "cleanliness", "value": 35.6},
+                {"id": 3, "country_id": 2, "year": 2025, "metric_type": "Pollution Index", "value": 42.0},
+            ])
+            connection.execute(user_preferences.insert(), [
+                {"id": 1, "user_id": 1, "metric_type": "pollution", "priority": 3, "enabled": False},
+                {"id": 2, "user_id": 1, "metric_type": "cleanliness", "priority": 8, "enabled": True},
+                {"id": 3, "user_id": 2, "metric_type": "Pollution Index", "priority": 4, "enabled": True},
+            ])
+
+            migration.op = Operations(MigrationContext.configure(connection))
+            migration.upgrade()
+            metric_rows = connection.execute(
+                sa.select(metrics.c.country_id, metrics.c.metric_type, metrics.c.value)
+                .order_by(metrics.c.country_id)
+            ).all()
+            preference_rows = connection.execute(
+                sa.select(
+                    user_preferences.c.user_id,
+                    user_preferences.c.metric_type,
+                    user_preferences.c.priority,
+                    user_preferences.c.enabled,
+                ).order_by(user_preferences.c.user_id)
+            ).all()
+
+        self.assertEqual(
+            metric_rows,
+            [(1, "cleanliness", 35.6), (2, "cleanliness", 42.0)],
+        )
+        self.assertEqual(
+            preference_rows,
+            [(1, "cleanliness", 8, True), (2, "cleanliness", 4, True)],
+        )
+
+        with migration_engine.begin() as connection:
+            migration.op = Operations(MigrationContext.configure(connection))
+            migration.downgrade()
+            legacy_metric_keys = connection.execute(
+                sa.select(metrics.c.metric_type).distinct()
+            ).scalars().all()
+            legacy_preference_keys = connection.execute(
+                sa.select(user_preferences.c.metric_type).distinct()
+            ).scalars().all()
+
+        self.assertEqual(legacy_metric_keys, ["pollution"])
+        self.assertEqual(legacy_preference_keys, ["pollution"])
 
     def test_data_migration_canonicalizes_legacy_rows_without_duplicate_conflicts(self):
         migration = _load_metric_key_migration()

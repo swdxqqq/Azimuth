@@ -58,9 +58,10 @@ CRITERIA: Dict[str, Criterion] = {
         direction=CriterionDirection.HIGHER_IS_BETTER,
         group="Safety & Health"
     ),
-    "pollution": Criterion(
-        name="Pollution Index",
-        source_column=METRICS_MAPPING["pollution"],
+    "cleanliness": Criterion(
+        name="Cleanliness",
+        source_column=METRICS_MAPPING["cleanliness"],
+        # Source values are the Pollution Index: lower values mean cleaner conditions.
         direction=CriterionDirection.LOWER_IS_BETTER,
         group="Safety & Health"
     ),
@@ -117,6 +118,8 @@ CRITERIA: Dict[str, Criterion] = {
 LEGACY_METRIC_TYPE_ALIASES: Dict[str, str] = {
     "rent": "rent_index",
     "Rent Index": "rent_index",
+    "pollution": "cleanliness",
+    "Pollution Index": "cleanliness",
 }
 
 

@@ -157,6 +157,17 @@ class TestCountryCompositeMetrics(unittest.TestCase):
         self.assertEqual(criterion.direction, CriterionDirection.LOWER_IS_BETTER)
         self.assertIn(criterion.source_column, columns)
 
+    def test_cleanliness_priority_uses_pollution_source_with_lower_is_better_direction(self):
+        data_file = Path(__file__).resolve().parents[2] / "data" / "merged_all_features_2025.csv"
+        data_frame = pd.read_csv(data_file)
+        criterion = CRITERIA["cleanliness"]
+
+        self.assertEqual(criterion.source_column, "Pollution Index")
+        self.assertEqual(criterion.direction, CriterionDirection.LOWER_IS_BETTER)
+        self.assertEqual(METRICS_MAPPING["cleanliness"], "Pollution Index")
+        self.assertGreaterEqual(data_frame[criterion.source_column].min(), 0)
+        self.assertLessEqual(data_frame[criterion.source_column].max(), 100)
+
     def test_all_recommendation_criteria_have_complete_source_columns(self):
         data_file = Path(__file__).resolve().parents[2] / "data" / "merged_all_features_2025.csv"
         data_frame = pd.read_csv(data_file)
@@ -168,6 +179,7 @@ class TestCountryCompositeMetrics(unittest.TestCase):
                 self.assertEqual(data_frame[criterion.source_column].notna().sum(), len(data_frame))
                 self.assertEqual(METRICS_MAPPING[criterion_key], criterion.source_column)
         self.assertNotIn("rent", METRICS_MAPPING)
+        self.assertNotIn("pollution", METRICS_MAPPING)
 
     def test_engine_normalizes_csv_columns_to_canonical_metric_keys(self):
         data_frame = RecSysEngine(year=2025)._load_data()

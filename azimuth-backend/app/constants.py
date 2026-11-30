@@ -159,7 +159,7 @@ METRICS_MAPPING: Dict[str, str] = {
     'crime': 'Crime Index',
     'safety': 'Safety Index',
     'healthcare': 'Health Care Index',
-    'pollution': 'Pollution Index',
+    'cleanliness': 'Pollution Index',
     'cost_of_living': 'Cost of Living Index',
     'rent_index': 'Rent Index',
     'purchasing_power': 'Local Purchasing Power Index',

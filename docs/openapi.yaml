@@ -156,7 +156,7 @@ paths:
                   rent_index: 42.3
                   safety: 58.2
                   healthcare: 76.8
-                  pollution: 35.6
+                  cleanliness: 35.6
                   quality_of_life: 85.3
                   hdi: 0.959
                   climate: 72.1
@@ -811,10 +811,12 @@ components:
           type: number
           format: double
           description: Исходный индекс здравоохранения (больше = лучше доступ к медицине)
-        pollution:
+        cleanliness:
           type: number
           format: double
-          description: Исходный индекс загрязнения (меньше = чище)
+          description: >-
+            Приоритет чистоты, рассчитанный по исходному Pollution Index.
+            В источнике меньший индекс означает более чистые условия.
         traffic:
           type: number
           format: double
@@ -989,7 +991,7 @@ components:
             - crime
             - safety
             - healthcare
-            - pollution
+            - cleanliness
             - cost_of_living
             - rent_index
             - purchasing_power

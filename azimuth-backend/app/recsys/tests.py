@@ -61,7 +61,7 @@ class TestRecSysEngine(unittest.TestCase):
 
         self.assertNotIn("crime", weights)
         self.assertIn("healthcare", weights)
-        self.assertIn("pollution", weights)
+        self.assertIn("cleanliness", weights)
 
     def test_05_reenable_criterion_restores_priority(self):
         prefs = self._make_equal_prefs()
