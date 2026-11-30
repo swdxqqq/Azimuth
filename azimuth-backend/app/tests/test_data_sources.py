@@ -10,7 +10,9 @@ from app.data_collection.collect_climate import (
     normalize_country_name,
     score_monthly_temperature,
 )
-from app.constants import COUNTRY_CURRENCY
+from app.constants import COUNTRY_CURRENCY, METRICS_MAPPING
+from app.recsys.config import CRITERIA, CriterionDirection
+from app.recsys.engine import RecSysEngine
 from app.services.country_metrics import calculate_quality_of_life
 from app.services.country_reference import (
     get_country_reference,
@@ -145,6 +147,36 @@ class TestCountryCompositeMetrics(unittest.TestCase):
         missing = sorted(set(countries) - set(COUNTRY_CURRENCY))
 
         self.assertEqual(missing, [])
+
+    def test_rent_index_recommendation_uses_source_column_and_direction(self):
+        data_file = Path(__file__).resolve().parents[2] / "data" / "merged_all_features_2025.csv"
+        columns = pd.read_csv(data_file, nrows=0).columns
+        criterion = CRITERIA["rent_index"]
+
+        self.assertEqual(criterion.source_column, "Rent Index")
+        self.assertEqual(criterion.direction, CriterionDirection.LOWER_IS_BETTER)
+        self.assertIn(criterion.source_column, columns)
+
+    def test_all_recommendation_criteria_have_complete_source_columns(self):
+        data_file = Path(__file__).resolve().parents[2] / "data" / "merged_all_features_2025.csv"
+        data_frame = pd.read_csv(data_file)
+
+        self.assertEqual(len(CRITERIA), 12)
+        for criterion_key, criterion in CRITERIA.items():
+            with self.subTest(criterion=criterion_key):
+                self.assertIn(criterion.source_column, data_frame.columns)
+                self.assertEqual(data_frame[criterion.source_column].notna().sum(), len(data_frame))
+                self.assertEqual(METRICS_MAPPING[criterion_key], criterion.source_column)
+        self.assertNotIn("rent", METRICS_MAPPING)
+
+    def test_engine_normalizes_csv_columns_to_canonical_metric_keys(self):
+        data_frame = RecSysEngine(year=2025)._load_data()
+
+        for metric_key, criterion in CRITERIA.items():
+            with self.subTest(criterion=metric_key):
+                self.assertIn(metric_key, data_frame.columns)
+                if criterion.source_column != metric_key:
+                    self.assertNotIn(criterion.source_column, data_frame.columns)
 
 
 if __name__ == "__main__":

@@ -23,9 +23,14 @@ class RecSysEngine:
 
     def _load_data(self) -> pd.DataFrame:
         if self._raw_df is None:
-            self._raw_df = pd.read_csv(
+            source_df = pd.read_csv(
                 self._data_dir / f"merged_all_features_{self.year}.csv"
             )
+            source_to_key = {
+                criterion.source_column: key
+                for key, criterion in CRITERIA.items()
+            }
+            self._raw_df = source_df.rename(columns=source_to_key)
         return self._raw_df
 
     @staticmethod
@@ -40,24 +45,22 @@ class RecSysEngine:
     ) -> pd.DataFrame:
         df = df.copy()
         for key in keys:
-            col = CRITERIA[key].column
             q = prefs[key].reliability
-            median = df[col].median()
-            df[col] = (q * df[col] + (1 - q) * median).fillna(median)
+            median = df[key].median()
+            df[key] = (q * df[key] + (1 - q) * median).fillna(median)
         return df
 
     def _normalize(self, df: pd.DataFrame, keys: List[str]) -> pd.DataFrame:
         df = df.copy()
         for key in keys:
-            col = CRITERIA[key].column
-            lo, hi = df[col].min(), df[col].max()
+            lo, hi = df[key].min(), df[key].max()
             if hi == lo:
-                df[col] = 0.5
+                df[key] = 0.5
                 continue
-            val = (df[col] - lo) / (hi - lo)
+            val = (df[key] - lo) / (hi - lo)
             if CRITERIA[key].direction == CriterionDirection.LOWER_IS_BETTER:
                 val = 1.0 - val
-            df[col] = val
+            df[key] = val
         return df
 
     def _weights(
@@ -72,7 +75,7 @@ class RecSysEngine:
     ) -> pd.Series:
         eps = self.config.epsilon
         terms = sum(
-            w * np.log(np.maximum(df[CRITERIA[k].column], eps))
+            w * np.log(np.maximum(df[k], eps))
             for k, w in weights.items()
         )
         return np.exp(terms)

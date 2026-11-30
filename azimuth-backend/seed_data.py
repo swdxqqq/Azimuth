@@ -6,6 +6,7 @@ from app.database import engine, SessionLocal, Base
 from app.models.country import Country, Metric
 from app.models.user import User, UserPreference, FavoriteCountry
 from app.models.metrics import EconomicIndicator, NewsArticle
+from app.constants import METRICS_MAPPING
 from app.services.country_reference import (
     get_country_reference,
     get_hdi_value,
@@ -300,23 +301,9 @@ def load_countries_data():
             
             # Add metrics
             metrics_mapping = {
-                'cost_of_living': 'Cost of Living Index',
-                'rent': 'Rent Index',
-                'groceries': 'Groceries Index',
-                'restaurant': 'Restaurant Price Index',
-                'purchasing_power': 'Local Purchasing Power Index',
-                'crime': 'Crime Index',
-                'safety': 'Safety Index',
-                'healthcare': 'Health Care Index',
-                'pollution': 'Pollution Index',
-                'cost_of_living_plus_rent': 'Cost of Living Plus Rent Index',
-                'property_price_to_income': 'Price To Income Ratio',
-                'traffic': 'Traffic Index',
+                **METRICS_MAPPING,
                 'quality_of_life': None,
                 'hdi': None,
-                'climate': 'climate_comfort_score',
-                'internet_speed': 'internet_speed_mbps',
-                'visa_score': 'visa_score'
             }
             
             for metric_type, csv_column in metrics_mapping.items():
@@ -340,7 +327,7 @@ def load_countries_data():
                         else HDI_SOURCE
                         if metric_type == "hdi"
                         else "other"
-                        if metric_type in ("internet_speed", "visa_score")
+                        if metric_type in ("internet_speed", "visa_score", "climate_avg_temp")
                         else FINANCIAL_METRICS_SOURCE
                     )
                     db.add(Metric(

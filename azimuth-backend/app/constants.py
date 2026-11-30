@@ -154,21 +154,22 @@ REGIONS: Dict[str, Set[str]] = {
     'Oceania': {'Australia', 'New Zealand'}
 }
 
-# CSV column to metric type mapping
+# Canonical metric key to CSV column mapping
 METRICS_MAPPING: Dict[str, str] = {
-    'cost_of_living': 'Cost of Living Index',
-    'rent': 'Rent Index',
-    'cost_of_living_plus_rent': 'Cost of Living Plus Rent Index',
-    'groceries': 'Groceries Index',
-    'restaurant': 'Restaurant Price Index',
-    'purchasing_power': 'Local Purchasing Power Index',
     'crime': 'Crime Index',
     'safety': 'Safety Index',
     'healthcare': 'Health Care Index',
     'pollution': 'Pollution Index',
+    'cost_of_living': 'Cost of Living Index',
+    'rent_index': 'Rent Index',
+    'purchasing_power': 'Local Purchasing Power Index',
     'property_price_to_income': 'Price To Income Ratio',
-    'traffic': 'Traffic Index',
     'climate': 'climate_comfort_score',
     'internet_speed': 'internet_speed_mbps',
-    'visa_score': 'visa_score'
+    'traffic': 'Traffic Index',
+    'visa_score': 'visa_score',
+    'cost_of_living_plus_rent': 'Cost of Living Plus Rent Index',
+    'groceries': 'Groceries Index',
+    'restaurant': 'Restaurant Price Index',
+    'climate_avg_temp': 'climate_avg_temp',
 }

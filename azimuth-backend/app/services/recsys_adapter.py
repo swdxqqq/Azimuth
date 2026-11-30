@@ -1,8 +1,14 @@
+from pathlib import Path
 from typing import Dict, List
 import pandas as pd
 from sqlalchemy.orm import Session
 from app.models.country import Country, Metric
-from app.recsys.config import UserPreference, TemperaturePreference, CriterionDirection
+from app.recsys.config import (
+    TEMPERATURE_COLUMN,
+    canonical_metric_key,
+    UserPreference,
+    TemperaturePreference,
+)
 from app.recsys.engine import RecSysEngine
 
 
@@ -26,10 +32,32 @@ class RecSysAdapter:
 
             row = {"Country": country.name}
             for metric in metrics:
-                row[metric.metric_type] = metric.value
+                row[canonical_metric_key(metric.metric_type)] = metric.value
             data.append(row)
 
-        return pd.DataFrame(data)
+        data_frame = pd.DataFrame(data)
+        if not data_frame.empty:
+            source_path = (
+                Path(__file__).resolve().parents[2]
+                / "data"
+                / f"merged_all_features_{self.year}.csv"
+            )
+            if source_path.exists():
+                temperature_data = pd.read_csv(
+                    source_path,
+                    usecols=["Country", TEMPERATURE_COLUMN]
+                )
+                temperature_by_country = temperature_data.set_index("Country")[TEMPERATURE_COLUMN]
+                if TEMPERATURE_COLUMN not in data_frame.columns:
+                    data_frame.loc[:, TEMPERATURE_COLUMN] = data_frame["Country"].map(
+                        temperature_by_country
+                    )
+                else:
+                    missing_temperature = data_frame[TEMPERATURE_COLUMN].isna()
+                    data_frame.loc[missing_temperature, TEMPERATURE_COLUMN] = (
+                        data_frame.loc[missing_temperature, "Country"].map(temperature_by_country)
+                    )
+        return data_frame
 
     def recommend(
         self,

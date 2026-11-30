@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 from typing import Dict, Optional
+from app.constants import METRICS_MAPPING
 
 
 class CriterionDirection(Enum):
@@ -11,7 +12,7 @@ class CriterionDirection(Enum):
 @dataclass(frozen=True)
 class Criterion:
     name: str
-    column: str
+    source_column: str
     direction: CriterionDirection
     group: str
 
@@ -41,70 +42,87 @@ class EngineConfig:
 CRITERIA: Dict[str, Criterion] = {
     "crime": Criterion(
         name="Crime Index",
-        column="Crime Index",
+        source_column=METRICS_MAPPING["crime"],
         direction=CriterionDirection.LOWER_IS_BETTER,
         group="Safety & Health"
     ),
     "safety": Criterion(
         name="Safety Index",
-        column="Safety Index",
+        source_column=METRICS_MAPPING["safety"],
         direction=CriterionDirection.HIGHER_IS_BETTER,
         group="Safety & Health"
     ),
     "healthcare": Criterion(
         name="Health Care Index",
-        column="Health Care Index",
+        source_column=METRICS_MAPPING["healthcare"],
         direction=CriterionDirection.HIGHER_IS_BETTER,
         group="Safety & Health"
     ),
     "pollution": Criterion(
         name="Pollution Index",
-        column="Pollution Index",
+        source_column=METRICS_MAPPING["pollution"],
         direction=CriterionDirection.LOWER_IS_BETTER,
         group="Safety & Health"
     ),
     "cost_of_living": Criterion(
         name="Cost of Living Index",
-        column="Cost of Living Index",
+        source_column=METRICS_MAPPING["cost_of_living"],
+        direction=CriterionDirection.LOWER_IS_BETTER,
+        group="Cost & Economy"
+    ),
+    "rent_index": Criterion(
+        name="Rent Index",
+        source_column=METRICS_MAPPING["rent_index"],
         direction=CriterionDirection.LOWER_IS_BETTER,
         group="Cost & Economy"
     ),
     "purchasing_power": Criterion(
         name="Local Purchasing Power Index",
-        column="Local Purchasing Power Index",
+        source_column=METRICS_MAPPING["purchasing_power"],
         direction=CriterionDirection.HIGHER_IS_BETTER,
         group="Cost & Economy"
     ),
     "property_price_to_income": Criterion(
         name="Price to Income Ratio",
-        column="Price To Income Ratio",
+        source_column=METRICS_MAPPING["property_price_to_income"],
         direction=CriterionDirection.LOWER_IS_BETTER,
         group="Cost & Economy"
     ),
     "climate": Criterion(
         name="Climate Comfort Score",
-        column="climate_comfort_score",
+        source_column=METRICS_MAPPING["climate"],
         direction=CriterionDirection.HIGHER_IS_BETTER,
         group="Climate"
     ),
     "internet_speed": Criterion(
         name="Internet Speed",
-        column="internet_speed_mbps",
+        source_column=METRICS_MAPPING["internet_speed"],
         direction=CriterionDirection.HIGHER_IS_BETTER,
         group="Digital & Infrastructure"
     ),
     "traffic": Criterion(
         name="Traffic Index",
-        column="Traffic Index",
+        source_column=METRICS_MAPPING["traffic"],
         direction=CriterionDirection.LOWER_IS_BETTER,
         group="Digital & Infrastructure"
     ),
     "visa_score": Criterion(
         name="Visa Score",
-        column="visa_score",
+        source_column=METRICS_MAPPING["visa_score"],
         direction=CriterionDirection.HIGHER_IS_BETTER,
         group="Visa & Accessibility"
     ),
 }
+
+LEGACY_METRIC_TYPE_ALIASES: Dict[str, str] = {
+    "rent": "rent_index",
+    "Rent Index": "rent_index",
+}
+
+
+def canonical_metric_key(metric_type: str) -> str:
+    """Return the stable CRITERIA key for a stored or legacy metric identifier."""
+    return LEGACY_METRIC_TYPE_ALIASES.get(metric_type, metric_type)
+
 
 TEMPERATURE_COLUMN = "climate_avg_temp"

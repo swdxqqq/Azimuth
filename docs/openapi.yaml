@@ -787,6 +787,10 @@ components:
         сравниваются по отдельности; Climate — температурный comfort score 0–100,
         Visa Score — количество безвизовых направлений, Internet Speed — Mbps.
       properties:
+        crime:
+          type: number
+          format: double
+          description: Исходный индекс преступности (меньше = безопаснее)
         cost_of_living:
           type: number
           format: double
@@ -811,6 +815,10 @@ components:
           type: number
           format: double
           description: Исходный индекс загрязнения (меньше = чище)
+        traffic:
+          type: number
+          format: double
+          description: Исходный индекс дорожного трафика (меньше = быстрее поездки)
         quality_of_life:
           type: number
           format: double
@@ -836,6 +844,10 @@ components:
             столицы за 2020–2024 годы: 15–25°C дают 100 баллов, за каждый градус
             за пределами диапазона снимается 10 баллов (минимум 0); затем 12
             месячных оценок усредняются.
+        climate_avg_temp:
+          type: number
+          format: double
+          description: Среднегодовая температура в °C для отдельного temperature preference.
         purchasing_power:
           type: number
           format: double
@@ -974,17 +986,18 @@ components:
           type: string
           description: Тип метрики
           enum:
-            - cost_of_living
-            - rent_index
+            - crime
             - safety
             - healthcare
             - pollution
-            - quality_of_life
-            - climate
+            - cost_of_living
+            - rent_index
             - purchasing_power
             - property_price_to_income
-            - visa_score
+            - climate
             - internet_speed
+            - traffic
+            - visa_score
         priority:
           type: integer
           description: Приоритет (1-10)
