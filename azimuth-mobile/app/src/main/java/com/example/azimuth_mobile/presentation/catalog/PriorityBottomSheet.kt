@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,21 +48,20 @@ import com.example.azimuth_mobile.R
 import kotlin.math.roundToInt
 
 private data class PriorityCriterion(
-    val metric: String,
-    val name: String
+    val metric: String
 )
 private val priorityCriteria = listOf(
-    PriorityCriterion("safety", "Safety"),
-    PriorityCriterion("healthcare", "Healthcare"),
-    PriorityCriterion("cleanliness", "Cleanliness"),
-    PriorityCriterion("cost_of_living", "Cost of Living"),
-    PriorityCriterion("rent_index", "Rent"),
-    PriorityCriterion("purchasing_power", "Purchasing Power"),
-    PriorityCriterion("property_price_to_income", "Housing Affordability"),
-    PriorityCriterion("climate", "Climate Comfort"),
-    PriorityCriterion("internet_speed", "Internet Speed"),
-    PriorityCriterion("traffic", "Traffic"),
-    PriorityCriterion("visa_score", "Visa Access")
+    PriorityCriterion("safety"),
+    PriorityCriterion("healthcare"),
+    PriorityCriterion("cleanliness"),
+    PriorityCriterion("cost_of_living"),
+    PriorityCriterion("rent_index"),
+    PriorityCriterion("purchasing_power"),
+    PriorityCriterion("property_price_to_income"),
+    PriorityCriterion("climate"),
+    PriorityCriterion("internet_speed"),
+    PriorityCriterion("traffic"),
+    PriorityCriterion("visa_score")
 )
 private val initialPriorities = mapOf(
     "cost_of_living" to 7f,
@@ -106,7 +106,7 @@ fun PriorityBottomSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Set your priorities",
+                    text = stringResource(R.string.set_priorities),
                     modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = nunitoFamily,
@@ -116,7 +116,7 @@ fun PriorityBottomSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.close),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )
@@ -124,7 +124,21 @@ fun PriorityBottomSheet(
             }
             priorityCriteria.forEachIndexed { index, criterion ->
                 PrioritySlider(
-                    name = criterion.name,
+                    name = stringResource(
+                        when (criterion.metric) {
+                            "safety" -> R.string.priority_safety
+                            "healthcare" -> R.string.priority_healthcare
+                            "cleanliness" -> R.string.priority_cleanliness
+                            "cost_of_living" -> R.string.priority_cost_of_living
+                            "rent_index" -> R.string.priority_rent
+                            "purchasing_power" -> R.string.priority_purchasing_power
+                            "property_price_to_income" -> R.string.priority_housing_affordability
+                            "climate" -> R.string.priority_climate_comfort
+                            "internet_speed" -> R.string.priority_internet_speed
+                            "traffic" -> R.string.priority_traffic
+                            else -> R.string.priority_visa_access
+                        }
+                    ),
                     value = priorities[index],
                     enabled = enabledCriteria[index],
                     onEnabledChange = { enabledCriteria[index] = it },
@@ -139,14 +153,14 @@ fun PriorityBottomSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Preferred average temperature",
+                    text = stringResource(R.string.preferred_average_temperature),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontFamily = nunitoSansFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Optional · annual average in °C",
+                    text = stringResource(R.string.optional_annual_temperature),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = nunitoSansFamily,
                         fontSize = 12.sp
@@ -159,7 +173,10 @@ fun PriorityBottomSheet(
             }
             if (temperatureEnabled) {
                 Text(
-                    text = "Target: ${targetTemperature.roundToInt()} °C",
+                    text = stringResource(
+                        R.string.target_temperature,
+                        targetTemperature.roundToInt()
+                    ),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = nunitoSansFamily,
                     fontSize = 14.sp
@@ -178,7 +195,7 @@ fun PriorityBottomSheet(
             }
             if (!hasEnabledCriteria) {
                 Text(
-                    text = "Enable at least one priority to get recommendations.",
+                    text = stringResource(R.string.enable_priority_hint),
                     color = MaterialTheme.colorScheme.error,
                     fontFamily = nunitoSansFamily,
                     fontSize = 13.sp
@@ -216,7 +233,7 @@ fun PriorityBottomSheet(
                 )
             ) {
                 Text(
-                    text = "Show recommendations",
+                    text = stringResource(R.string.show_recommendations),
                     fontFamily = nunitoFamily,
                     fontWeight = FontWeight.Bold
                 )
@@ -233,7 +250,7 @@ fun PriorityBottomSheet(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
                 Text(
-                    text = "Reset defaults",
+                    text = stringResource(R.string.reset_defaults),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = nunitoSansFamily,
                     fontSize = 14.sp

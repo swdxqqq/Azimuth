@@ -2,13 +2,19 @@ package com.example.azimuth_mobile.presentation.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.data.local.datastore.AuthTokenStore
+import com.example.azimuth_mobile.domain.model.AppLanguage
+import com.example.azimuth_mobile.domain.model.AppSettings
+import com.example.azimuth_mobile.domain.model.AppTheme
+import com.example.azimuth_mobile.domain.repository.AppSettingsRepository
 import com.example.azimuth_mobile.domain.usecase.GetCurrentUserEmailUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -17,18 +23,25 @@ data class ProfileUiState(
     val isLoading: Boolean = true,
     val isLoggingOut: Boolean = false,
     val hasLoggedOut: Boolean = false,
-    val error: String? = null
+    val settings: AppSettings = AppSettings(),
+    val error: Int? = null
 )
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val tokenStore: AuthTokenStore,
-    private val getCurrentUserEmail: GetCurrentUserEmailUseCase
+    private val getCurrentUserEmail: GetCurrentUserEmailUseCase,
+    private val appSettingsRepository: AppSettingsRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            appSettingsRepository.settings.collect { settings ->
+                _uiState.update { it.copy(settings = settings) }
+            }
+        }
         viewModelScope.launch {
             try {
                 val email = tokenStore.getEmail()?.takeIf(String::isNotBlank)
@@ -40,6 +53,14 @@ class ProfileViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = false) }
             }
         }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        viewModelScope.launch { appSettingsRepository.setLanguage(language) }
+    }
+
+    fun setTheme(theme: AppTheme) {
+        viewModelScope.launch { appSettingsRepository.setTheme(theme) }
     }
 
     fun logout() {
@@ -55,7 +76,7 @@ class ProfileViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoggingOut = false,
-                        error = "Couldn't sign out. Please try again."
+                        error = R.string.sign_out_failed
                     )
                 }
             }

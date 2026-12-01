@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.azimuth_mobile.R
@@ -55,21 +56,21 @@ fun RecommendationsScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_arrow_back),
-                    contentDescription = "Back to catalog",
+                    contentDescription = stringResource(R.string.back_to_catalog),
                     tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(19.dp)
                 )
             }
             Column(modifier = Modifier.padding(start = 8.dp)) {
                 Text(
-                    text = "Your recommendations",
+                    text = stringResource(R.string.your_recommendations),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontFamily = nunitoFamily,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "Countries matched to your priorities",
+                    text = stringResource(R.string.countries_matched_to_priorities),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = nunitoSansFamily,
                     fontSize = 13.sp
@@ -89,17 +90,17 @@ fun RecommendationsScreen(
                 }
 
                 state.recommendationsError != null -> MessageState(
-                    title = "Couldn't load recommendations",
+                    title = stringResource(R.string.could_not_load_recommendations),
                     message = state.recommendationsError,
-                    actionLabel = "Try again",
+                    actionLabel = stringResource(R.string.retry_recommendations),
                     onAction = onRetry,
                     showRetryIcon = true
                 )
 
                 state.recommendationCountries.isEmpty() -> MessageState(
-                    title = "No recommendations yet",
-                    message = "Try adjusting your priorities and search again.",
-                    actionLabel = "Back to catalog",
+                    title = stringResource(R.string.no_recommendations_yet),
+                    message = stringResource(R.string.adjust_priorities_hint),
+                    actionLabel = stringResource(R.string.back_to_catalog_action),
                     onAction = onBack
                 )
 

@@ -3,6 +3,7 @@ package com.example.azimuth_mobile.presentation.auth
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.usecase.LoginUseCase
 import com.example.azimuth_mobile.domain.usecase.RegisterUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,7 +22,7 @@ data class AuthUiState(
     val isRegister: Boolean = false,
     val isLoading: Boolean = false,
     val isAuthenticated: Boolean = false,
-    val error: String? = null
+    val error: Int? = null
 )
 
 @HiltViewModel
@@ -50,15 +51,15 @@ class AuthViewModel @Inject constructor(
 
         val email = form.email.trim()
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            _uiState.update { it.copy(error = "Enter a valid email address.") }
+            _uiState.update { it.copy(error = R.string.auth_invalid_email) }
             return
         }
         if (form.password.isBlank()) {
-            _uiState.update { it.copy(error = "Enter your password.") }
+            _uiState.update { it.copy(error = R.string.auth_password_required) }
             return
         }
         if (form.isRegister && form.password.length < 8) {
-            _uiState.update { it.copy(error = "Password must be at least 8 characters.") }
+            _uiState.update { it.copy(error = R.string.auth_password_too_short) }
             return
         }
 
@@ -75,19 +76,19 @@ class AuthViewModel @Inject constructor(
                 throw exception
             } catch (_: IOException) {
                 _uiState.update {
-                    it.copy(isLoading = false, error = "No internet connection. Please try again.")
+                    it.copy(isLoading = false, error = R.string.auth_no_internet)
                 }
             } catch (exception: HttpException) {
                 val message = when (exception.code()) {
-                    401 -> "Email or password is incorrect."
-                    409 -> "An account with this email already exists."
-                    422 -> "Check your email and password, then try again."
-                    else -> "Couldn't complete your request. Please try again."
+                    401 -> R.string.auth_invalid_credentials
+                    409 -> R.string.auth_account_exists
+                    422 -> R.string.auth_invalid_form
+                    else -> R.string.auth_request_failed
                 }
                 _uiState.update { it.copy(isLoading = false, error = message) }
             } catch (_: Exception) {
                 _uiState.update {
-                    it.copy(isLoading = false, error = "Couldn't complete your request. Please try again.")
+                    it.copy(isLoading = false, error = R.string.auth_request_failed)
                 }
             }
         }

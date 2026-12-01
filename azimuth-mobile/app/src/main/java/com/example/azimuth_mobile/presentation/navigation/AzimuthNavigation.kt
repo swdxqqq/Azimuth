@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -294,7 +295,7 @@ private fun BottomNavigationBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 NavigationItem(
-                    label = "Home",
+                    label = stringResource(R.string.home),
                     route = Routes.Catalog,
                     iconRes = R.drawable.ic_home,
                     selectedIconRes = R.drawable.ic_home,
@@ -303,7 +304,7 @@ private fun BottomNavigationBar(
                     modifier = Modifier.weight(1f)
                 )
                 NavigationItem(
-                    label = "Favorites",
+                    label = stringResource(R.string.favorites),
                     route = Routes.Favorites,
                     iconRes = R.drawable.ic_favorite,
                     selectedIconRes = R.drawable.ic_favorite,
@@ -312,7 +313,7 @@ private fun BottomNavigationBar(
                     modifier = Modifier.weight(1f)
                 )
                 NavigationItem(
-                    label = "Compare",
+                    label = stringResource(R.string.compare),
                     route = Routes.Compare,
                     iconRes = R.drawable.ic_compare,
                     selectedIconRes = R.drawable.ic_compare,
@@ -396,7 +397,7 @@ private fun FavoritesScreen(
                 .padding(horizontal = 20.dp)
         ) {
             Text(
-                text = "Favorites",
+                text = stringResource(R.string.favorites),
                 modifier = Modifier.padding(top = 12.dp),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontFamily = nunitoFamily,
@@ -407,8 +408,12 @@ private fun FavoritesScreen(
                 modifier = Modifier.padding(top = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SortChip("By date", selected = !alphabetical) { alphabetical = false }
-                SortChip("A-Z", selected = alphabetical) { alphabetical = true }
+                SortChip(stringResource(R.string.sort_by_date), selected = !alphabetical) {
+                    alphabetical = false
+                }
+                SortChip(stringResource(R.string.sort_alphabetically), selected = alphabetical) {
+                    alphabetical = true
+                }
             }
             if (favorites.isNotEmpty()) {
                 LazyColumn(
@@ -484,7 +489,7 @@ private fun EmptyFavoritesState(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            text = "No favorites yet",
+            text = stringResource(R.string.no_favorites_yet),
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
             fontSize = 18.sp,
@@ -492,7 +497,7 @@ private fun EmptyFavoritesState(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Start adding countries to your favorites to see them here",
+            text = stringResource(R.string.empty_favorites_hint),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = nunitoSansFamily,
             fontSize = 14.sp,

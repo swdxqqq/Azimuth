@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -78,13 +79,13 @@ fun CountryDetailScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_arrow_back),
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.back),
                     tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(19.dp)
                 )
             }
             Text(
-                text = state.details?.country?.name ?: "Country details",
+                text = state.details?.country?.name ?: stringResource(R.string.country_details),
                 modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontFamily = nunitoFamily,
@@ -127,7 +128,7 @@ private fun CountryDetailContent(
     val countryMetrics = details.metrics
     val purchasingPower = countryMetrics?.purchasingPower?.let { value ->
         MetricHeadline(
-            label = "Local Purchasing Power",
+            label = stringResource(R.string.local_purchasing_power),
             value = formatNumber(value),
             caption = rankingCaption(
                 countryMetrics.purchasingPowerRank,
@@ -136,10 +137,10 @@ private fun CountryDetailContent(
         )
     }
     val hdiHeadline = MetricHeadline(
-        label = "Human Development Index (HDI)",
+        label = stringResource(R.string.human_development_index),
         value = countryMetrics?.hdi?.let { String.format(Locale.US, "%.3f", it) } ?: "—",
         caption = if (countryMetrics?.hdi == null) {
-            "HDI is not available for this country"
+            stringResource(R.string.hdi_unavailable)
         } else {
             listOfNotNull(
                 hdiCategoryCaption(countryMetrics.hdiCategory),
@@ -148,18 +149,24 @@ private fun CountryDetailContent(
         }
     )
     val financialMetrics = listOfNotNull(
-        indexMetric("Cost of Living Index", countryMetrics?.costOfLiving),
-        indexMetric("Rent Index", countryMetrics?.rentIndex),
-        indexMetric("Cost of Living + Rent", countryMetrics?.costOfLivingPlusRent),
-        indexMetric("Property Price to Income Ratio", countryMetrics?.propertyPriceToIncome)
+        indexMetric(stringResource(R.string.cost_of_living_index), countryMetrics?.costOfLiving),
+        indexMetric(stringResource(R.string.rent_index), countryMetrics?.rentIndex),
+        indexMetric(
+            stringResource(R.string.cost_of_living_plus_rent),
+            countryMetrics?.costOfLivingPlusRent
+        ),
+        indexMetric(
+            stringResource(R.string.property_price_to_income_ratio),
+            countryMetrics?.propertyPriceToIncome
+        )
     ) + economicIndicatorMetrics(details.economicIndicators.orEmpty(), isEconomyLoading)
     val qualityMetrics = listOfNotNull(
-        indexMetric("Safety Index", countryMetrics?.safety),
-        indexMetric("Healthcare Index", countryMetrics?.healthCare),
-        indexMetric("Pollution Index", countryMetrics?.pollution),
-        indexMetric("Traffic Index", countryMetrics?.traffic),
+        indexMetric(stringResource(R.string.safety_index), countryMetrics?.safety),
+        indexMetric(stringResource(R.string.healthcare_index), countryMetrics?.healthCare),
+        indexMetric(stringResource(R.string.pollution_index), countryMetrics?.pollution),
+        indexMetric(stringResource(R.string.traffic_index), countryMetrics?.traffic),
         countryMetrics?.internetSpeed?.let {
-            DetailMetric("Internet Speed", "${formatNumber(it)} Mbps")
+            DetailMetric(stringResource(R.string.internet_speed), "${formatNumber(it)} Mbps")
         }
     )
     var showClimateInfo by remember { mutableStateOf(false) }
@@ -180,7 +187,7 @@ private fun CountryDetailContent(
         if (financialMetrics.isNotEmpty()) {
             item {
                 MetricDataCard(
-                    title = "Financials",
+                    title = stringResource(R.string.financials),
                     headline = purchasingPower,
                     metrics = financialMetrics
                 )
@@ -188,7 +195,7 @@ private fun CountryDetailContent(
         }
         item {
             MetricDataCard(
-                title = "Living Conditions",
+                title = stringResource(R.string.living_conditions),
                 headline = hdiHeadline,
                 metrics = qualityMetrics
             )
@@ -283,7 +290,7 @@ private fun CountryHeaderCard(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Compare",
+                        text = stringResource(R.string.compare),
                         color = MaterialTheme.colorScheme.primary,
                         fontFamily = nunitoFamily,
                         fontSize = 15.sp,
@@ -303,7 +310,10 @@ private fun CountryHeaderCard(
                         painter = painterResource(
                             id = if (isFavorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite
                         ),
-                        contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                        contentDescription = stringResource(
+                            if (isFavorite) R.string.remove_from_favorites
+                            else R.string.add_to_favorites
+                        ),
                         tint = if (isFavorite) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(if (isFavorite) 21.dp else 24.dp)
@@ -327,7 +337,7 @@ private fun ClimateScoreCard(score: Double, onInfoClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Climate Score",
+                    text = stringResource(R.string.climate_score),
                     modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = nunitoFamily,
@@ -343,7 +353,7 @@ private fun ClimateScoreCard(score: Double, onInfoClick: () -> Unit) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_help_outline),
-                            contentDescription = "How Climate Score is calculated",
+                            contentDescription = stringResource(R.string.climate_score_help),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
@@ -489,16 +499,16 @@ private fun ReferenceInfoCard(
 ) {
     val currencyCode = currencyRate?.currencyCode?.takeIf { it.isNotBlank() }
     val currencyValue = when {
-        isCurrencyLoading -> "Loading..."
+        isCurrencyLoading -> stringResource(R.string.loading_with_ellipsis)
         currencyCode != null -> currencyCode.uppercase(Locale.ROOT)
-        else -> "Not available"
+        else -> stringResource(R.string.not_available)
     }
     val exchangeRateValue = when {
-        isCurrencyLoading -> "Loading..."
+        isCurrencyLoading -> stringResource(R.string.loading_with_ellipsis)
         currencyCode != null && currencyRate != null ->
             "1 ${currencyCode.uppercase(Locale.ROOT)} = " +
                 "${formatExchangeRate(currencyRate.rateToUsd)} USD"
-        else -> "Not available"
+        else -> stringResource(R.string.not_available)
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -507,7 +517,7 @@ private fun ReferenceInfoCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "Reference Info",
+                text = stringResource(R.string.reference_info),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = nunitoFamily,
                 fontSize = 17.sp,
@@ -515,16 +525,21 @@ private fun ReferenceInfoCard(
             )
             Spacer(Modifier.height(8.dp))
             ReferenceInfoRow(
-                "Population",
-                details.population?.let(::formatPopulation) ?: "Not available"
+                stringResource(R.string.population),
+                details.population?.let(::formatPopulation) ?: stringResource(R.string.not_available)
             )
-            ReferenceInfoRow("Language", formatLanguages(details.languages))
-            ReferenceInfoRow("Currency", currencyValue)
-            ReferenceInfoRow("Exchange rate", exchangeRateValue)
-            ReferenceInfoRow("Time Zone", details.timezone?.takeIf(String::isNotBlank) ?: "Not available")
+            ReferenceInfoRow(stringResource(R.string.language), formatLanguages(details.languages))
+            ReferenceInfoRow(stringResource(R.string.currency), currencyValue)
+            ReferenceInfoRow(stringResource(R.string.exchange_rate), exchangeRateValue)
             ReferenceInfoRow(
-                "Visa-free destinations",
-                details.metrics?.visaScore?.let { "$it countries" } ?: "Not available"
+                stringResource(R.string.time_zone),
+                details.timezone?.takeIf(String::isNotBlank) ?: stringResource(R.string.not_available)
+            )
+            ReferenceInfoRow(
+                stringResource(R.string.visa_free_destinations),
+                details.metrics?.visaScore?.let {
+                    stringResource(R.string.countries_count, it.toString())
+                } ?: stringResource(R.string.not_available)
             )
         }
     }
@@ -538,9 +553,9 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
     var selectedYear by remember(points) { mutableStateOf(points.last().year) }
     val selectedPoint = points.firstOrNull { it.year == selectedYear } ?: points.last()
     val series = listOf(
-        EconomicSeries("GDP per capita (USD)", MaterialTheme.colorScheme.primary) { it.gdpPerCapita },
-        EconomicSeries("Inflation (%)", Color(0xFF85966D)) { it.inflation },
-        EconomicSeries("Unemployment (%)", Color(0xFFB96F63)) { it.unemployment }
+        EconomicSeries(R.string.gdp_per_capita_usd, MaterialTheme.colorScheme.primary) { it.gdpPerCapita },
+        EconomicSeries(R.string.inflation_percent, Color(0xFF85966D)) { it.inflation },
+        EconomicSeries(R.string.unemployment_percent, Color(0xFFB96F63)) { it.unemployment }
     )
     val guideColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
 
@@ -551,7 +566,7 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "Economic Trends",
+                text = stringResource(R.string.economic_trends),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = nunitoFamily,
                 fontSize = 17.sp,
@@ -559,7 +574,7 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "IMF WEO · 2020–2024 actual · 2025 estimate",
+                text = stringResource(R.string.economic_trends_period),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = nunitoSansFamily,
                 fontSize = 12.sp
@@ -662,9 +677,18 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
             Spacer(Modifier.height(12.dp))
             MetricGrid(
                 listOf(
-                    DetailMetric("GDP per capita", selectedPoint.gdpPerCapita?.let(::formatUsd) ?: "—"),
-                    DetailMetric("Inflation", selectedPoint.inflation?.let { "${formatNumber(it)}%" } ?: "—"),
-                    DetailMetric("Unemployment", selectedPoint.unemployment?.let { "${formatNumber(it)}%" } ?: "—")
+                    DetailMetric(
+                        stringResource(R.string.gdp_per_capita),
+                        selectedPoint.gdpPerCapita?.let(::formatUsd) ?: "—"
+                    ),
+                    DetailMetric(
+                        stringResource(R.string.inflation),
+                        selectedPoint.inflation?.let { "${formatNumber(it)}%" } ?: "—"
+                    ),
+                    DetailMetric(
+                        stringResource(R.string.unemployment),
+                        selectedPoint.unemployment?.let { "${formatNumber(it)}%" } ?: "—"
+                    )
                 )
             )
             Spacer(Modifier.height(12.dp))
@@ -680,7 +704,7 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
                             .background(metric.color)
                     )
                     Text(
-                        text = metric.label,
+                        text = stringResource(metric.labelRes),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = nunitoSansFamily,
                         fontSize = 12.sp
@@ -693,7 +717,7 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
 }
 
 private data class EconomicSeries(
-    val label: String,
+    val labelRes: Int,
     val color: Color,
     val value: (EconomicHistoryPoint) -> Double?
 )
@@ -748,7 +772,7 @@ private fun CountryFlag(country: Country, modifier: Modifier = Modifier) {
     } else {
         AsyncImage(
             model = country.flagUrl,
-            contentDescription = "${country.name} flag",
+            contentDescription = stringResource(R.string.country_flag, country.name),
             modifier = modifier.clip(RoundedCornerShape(12.dp)),
             contentScale = ContentScale.Crop
         )
@@ -801,7 +825,9 @@ private fun CountryDetailFailureState(error: CountryDetailError, onRetry: () -> 
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = if (offline) "No internet connection" else "Failed to load country",
+                text = stringResource(
+                    if (offline) R.string.no_internet_connection else R.string.failed_to_load_country
+                ),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontFamily = nunitoFamily,
                 fontSize = 18.sp,
@@ -810,8 +836,8 @@ private fun CountryDetailFailureState(error: CountryDetailError, onRetry: () -> 
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = if (offline) "Check your connection and try again"
-                else "We couldn't load the country details. Please try again.",
+                text = if (offline) stringResource(R.string.check_connection)
+                else stringResource(R.string.country_load_error),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = nunitoSansFamily,
                 fontSize = 14.sp,
@@ -837,7 +863,7 @@ private fun CountryDetailFailureState(error: CountryDetailError, onRetry: () -> 
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (offline) "Retry" else "Try Again",
+                        text = stringResource(if (offline) R.string.retry else R.string.try_again),
                         color = MaterialTheme.colorScheme.onPrimary,
                         fontFamily = nunitoFamily,
                         fontSize = 14.sp,
@@ -861,32 +887,36 @@ private fun LoadingCard(modifier: Modifier) {
 private fun indexMetric(label: String, value: Double?): DetailMetric? =
     value?.let { DetailMetric(label, formatNumber(it)) }
 
+@Composable
 private fun economicIndicatorMetrics(
     indicators: Map<String, EconomicIndicatorDetail>,
     isLoading: Boolean
 ): List<DetailMetric> {
-    fun metric(key: String, title: String, format: (Double) -> String): DetailMetric {
+    @Composable
+    fun metric(key: String, titleRes: Int, format: (Double) -> String): DetailMetric {
         val indicator = indicators[key]
+        val title = stringResource(titleRes)
         return when {
             indicator != null -> {
                 val isEstimate = indicator.year == 2025 ||
                     indicator.source?.contains("estimate", ignoreCase = true) == true
                 val estimateLabel = if (isEstimate) {
-                    " estimate"
+                    stringResource(R.string.estimate_suffix)
                 } else {
                     ""
                 }
-                DetailMetric("$title · ${indicator.year}$estimateLabel", format(indicator.value))
+                val estimateSuffix = if (isEstimate) " $estimateLabel" else ""
+                DetailMetric("$title · ${indicator.year}$estimateSuffix", format(indicator.value))
             }
-            isLoading -> DetailMetric(title, "Loading...")
-            else -> DetailMetric(title, "Not available")
+            isLoading -> DetailMetric(title, stringResource(R.string.loading_with_ellipsis))
+            else -> DetailMetric(title, stringResource(R.string.not_available))
         }
     }
 
     return listOf(
-        metric("gdp_per_capita", "GDP per Capita", ::formatUsd),
-        metric("inflation", "Inflation", { "${formatNumber(it)}%" }),
-        metric("unemployment", "Unemployment", { "${formatNumber(it)}%" })
+        metric("gdp_per_capita", R.string.gdp_per_capita, ::formatUsd),
+        metric("inflation", R.string.inflation, { "${formatNumber(it)}%" }),
+        metric("unemployment", R.string.unemployment, { "${formatNumber(it)}%" })
     )
 }
 
@@ -896,25 +926,20 @@ private fun ClimateScoreInfoDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "What does Climate Score mean?",
+                text = stringResource(R.string.climate_score_meaning),
                 fontFamily = nunitoFamily,
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
             Text(
-                text = "It estimates how comfortable the temperature is in the country's capital " +
-                    "throughout the year. We average daily high and low temperatures for each month " +
-                    "from 2020 to 2024. A monthly average from 15°C to 25°C scores 100 points. " +
-                    "For each degree outside that range, 10 points are deducted, down to zero. " +
-                    "The 12 monthly scores are averaged and shown on a 0–10 scale. It measures " +
-                    "temperature comfort only, not humidity, wind or rainfall.",
+                text = stringResource(R.string.climate_score_explanation),
                 fontFamily = nunitoSansFamily
             )
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Got it", fontFamily = nunitoFamily)
+                Text(stringResource(R.string.got_it), fontFamily = nunitoFamily)
             }
         }
     )
@@ -923,9 +948,10 @@ private fun ClimateScoreInfoDialog(onDismiss: () -> Unit) {
 private fun formatPopulation(value: Long): String =
     NumberFormat.getIntegerInstance(Locale.US).format(value)
 
+@Composable
 private fun formatLanguages(languages: List<String>?): String {
     val available = languages.orEmpty().filter(String::isNotBlank)
-    if (available.isEmpty()) return "Not available"
+    if (available.isEmpty()) return stringResource(R.string.not_available)
     val visible = available.take(3).joinToString(", ")
     val remaining = available.size - 3
     return if (remaining > 0) "$visible +$remaining" else visible
@@ -933,15 +959,21 @@ private fun formatLanguages(languages: List<String>?): String {
 
 private fun formatNumber(value: Double): String = String.format(Locale.US, "%.1f", value)
 
+@Composable
 private fun rankingCaption(rank: Int?, total: Int?): String? = rank?.let {
-    if (total != null) "Global rank #$it of $total countries" else "Global rank #$it"
+    if (total != null) {
+        stringResource(R.string.global_rank_of, it, total)
+    } else {
+        stringResource(R.string.global_rank, it)
+    }
 }
 
+@Composable
 private fun hdiCategoryCaption(category: String?): String? = when (category) {
-    "Very high" -> "Very high human development"
-    "High" -> "High human development"
-    "Medium" -> "Medium human development"
-    "Low" -> "Low human development"
+    "Very high" -> stringResource(R.string.hdi_very_high)
+    "High" -> stringResource(R.string.hdi_high)
+    "Medium" -> stringResource(R.string.hdi_medium)
+    "Low" -> stringResource(R.string.hdi_low)
     else -> null
 }
 

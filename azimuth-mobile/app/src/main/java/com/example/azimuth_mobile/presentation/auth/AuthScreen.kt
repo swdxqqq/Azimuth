@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -64,7 +65,7 @@ fun AuthScreen(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = "Back to catalog",
+                    contentDescription = stringResource(R.string.back_to_catalog),
                     tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(19.dp)
                 )
@@ -75,7 +76,9 @@ fun AuthScreen(
 
         Spacer(Modifier.height(28.dp))
         Text(
-            text = if (state.isRegister) "Create your account" else "Welcome back",
+            text = stringResource(
+                if (state.isRegister) R.string.create_account else R.string.welcome_back
+            ),
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
             fontSize = 28.sp,
@@ -84,9 +87,9 @@ fun AuthScreen(
         Spacer(Modifier.height(8.dp))
         Text(
             text = if (state.isRegister) {
-                "Save your preferences and make Azimuth yours."
+                stringResource(R.string.auth_register_subtitle)
             } else {
-                "Sign in to continue to your Azimuth account."
+                stringResource(R.string.auth_login_subtitle)
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = nunitoSansFamily,
@@ -99,7 +102,7 @@ fun AuthScreen(
             onValueChange = viewModel::onEmailChanged,
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.isLoading,
-            label = { Text("Email address") },
+            label = { Text(stringResource(R.string.email_address)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
@@ -112,7 +115,7 @@ fun AuthScreen(
             onValueChange = viewModel::onPasswordChanged,
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.isLoading,
-            label = { Text("Password") },
+            label = { Text(stringResource(R.string.password)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
@@ -123,7 +126,7 @@ fun AuthScreen(
         if (state.isRegister) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Use at least 8 characters.",
+                text = stringResource(R.string.password_min_length),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = nunitoSansFamily,
                 fontSize = 13.sp
@@ -133,7 +136,7 @@ fun AuthScreen(
         state.error?.let { message ->
             Spacer(Modifier.height(14.dp))
             Text(
-                text = message,
+                text = stringResource(message),
                 color = MaterialTheme.colorScheme.error,
                 fontFamily = nunitoSansFamily,
                 fontSize = 14.sp
@@ -156,7 +159,9 @@ fun AuthScreen(
                 )
             } else {
                 Text(
-                    text = if (state.isRegister) "Create account" else "Sign in",
+                    text = stringResource(
+                        if (state.isRegister) R.string.create_account_action else R.string.sign_in
+                    ),
                     fontFamily = nunitoFamily,
                     fontWeight = FontWeight.Bold
                 )
@@ -170,14 +175,18 @@ fun AuthScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (state.isRegister) "Already have an account?" else "New to Azimuth?",
+                text = stringResource(
+                    if (state.isRegister) R.string.login_prompt else R.string.new_to_azimuth
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = nunitoSansFamily,
                 fontSize = 14.sp
             )
             TextButton(onClick = viewModel::toggleMode, enabled = !state.isLoading) {
                 Text(
-                    text = if (state.isRegister) "Sign in" else "Create account",
+                    text = stringResource(
+                        if (state.isRegister) R.string.sign_in else R.string.create_account_action
+                    ),
                     fontFamily = nunitoFamily,
                     fontWeight = FontWeight.Bold
                 )

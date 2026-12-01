@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -55,27 +56,27 @@ import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 import java.util.Locale
 
 private data class ComparisonMetric(
-    val label: String,
+    val labelRes: Int,
     val value: (CountryMetrics) -> Double?,
     val formatValue: (Double) -> String = { formatOneDecimal(it) }
 )
 
 private val comparisonMetrics = listOf(
-    ComparisonMetric("Cost of Living Index", CountryMetrics::costOfLiving),
-    ComparisonMetric("Rent Index", CountryMetrics::rentIndex),
-    ComparisonMetric("Cost of Living + Rent", CountryMetrics::costOfLivingPlusRent),
-    ComparisonMetric("Purchasing Power Index", CountryMetrics::purchasingPower),
-    ComparisonMetric("Property Price to Income Ratio", CountryMetrics::propertyPriceToIncome),
-    ComparisonMetric("Human Development Index (HDI)", CountryMetrics::hdi) { value ->
+    ComparisonMetric(R.string.cost_of_living_index, CountryMetrics::costOfLiving),
+    ComparisonMetric(R.string.rent_index, CountryMetrics::rentIndex),
+    ComparisonMetric(R.string.cost_of_living_plus_rent, CountryMetrics::costOfLivingPlusRent),
+    ComparisonMetric(R.string.purchasing_power_index, CountryMetrics::purchasingPower),
+    ComparisonMetric(R.string.property_price_to_income_ratio, CountryMetrics::propertyPriceToIncome),
+    ComparisonMetric(R.string.human_development_index, CountryMetrics::hdi) { value ->
         String.format(Locale.US, "%.3f", value)
     },
-    ComparisonMetric("Safety Index", CountryMetrics::safety),
-    ComparisonMetric("Healthcare Index", CountryMetrics::healthCare),
-    ComparisonMetric("Pollution Index", CountryMetrics::pollution),
-    ComparisonMetric("Climate Comfort Score", CountryMetrics::climate),
-    ComparisonMetric("Internet Speed (Mbps)", CountryMetrics::internetSpeed),
+    ComparisonMetric(R.string.safety_index, CountryMetrics::safety),
+    ComparisonMetric(R.string.healthcare_index, CountryMetrics::healthCare),
+    ComparisonMetric(R.string.pollution_index, CountryMetrics::pollution),
+    ComparisonMetric(R.string.climate_comfort_score, CountryMetrics::climate),
+    ComparisonMetric(R.string.internet_speed_mbps, CountryMetrics::internetSpeed),
     ComparisonMetric(
-        "Visa-free Destinations",
+        R.string.visa_free_destinations_count,
         { it.visaScore?.toDouble() },
         { it.toInt().toString() }
     )
@@ -129,7 +130,7 @@ private fun CompareContent(
                 .padding(horizontal = 20.dp)
         ) {
             Text(
-                text = "Compare",
+                text = stringResource(R.string.compare),
                 modifier = Modifier.padding(top = 12.dp),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontFamily = nunitoFamily,
@@ -185,7 +186,7 @@ private fun CompareContent(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_add),
-                    contentDescription = "Add country to compare",
+                    contentDescription = stringResource(R.string.add_country),
                     tint = Color.White,
                     modifier = Modifier.size(24.dp)
                 )
@@ -231,7 +232,10 @@ private fun ComparedCountryChip(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_close),
-                contentDescription = "Remove ${item.country.name}",
+                contentDescription = stringResource(
+                    R.string.remove_country_from_compare,
+                    item.country.name
+                ),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)
             )
@@ -248,7 +252,7 @@ private fun VisualComparisonCard(countries: List<CountryListItem>) {
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "Visual Comparison",
+                text = stringResource(R.string.visual_comparison),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = nunitoFamily,
                 fontSize = 17.sp,
@@ -261,7 +265,7 @@ private fun VisualComparisonCard(countries: List<CountryListItem>) {
             availableMetrics.forEachIndexed { index, metric ->
                 if (index > 0) Spacer(Modifier.height(18.dp))
                 Text(
-                    text = metric.label,
+                    text = stringResource(metric.labelRes),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = nunitoSansFamily,
                     fontSize = 13.sp,
@@ -283,7 +287,7 @@ private fun VisualComparisonCard(countries: List<CountryListItem>) {
             }
             if (availableMetrics.isEmpty()) {
                 Text(
-                    text = "Comparison metrics are not available",
+                    text = stringResource(R.string.comparison_metrics_unavailable),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = nunitoSansFamily,
                     fontSize = 14.sp
@@ -367,7 +371,7 @@ private fun EmptyCompareState(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            text = "No countries selected",
+            text = stringResource(R.string.no_countries_selected),
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
             fontSize = 18.sp,
@@ -375,7 +379,7 @@ private fun EmptyCompareState(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Add countries to compare them side by side",
+            text = stringResource(R.string.add_countries_to_compare),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = nunitoSansFamily,
             fontSize = 14.sp,
@@ -412,7 +416,7 @@ private fun CompareFailureState(error: CatalogError, onRetry: () -> Unit) {
     val offline = error == CatalogError.NoInternet
     Box(Modifier.fillMaxSize()) {
         Text(
-            text = "Compare",
+                text = stringResource(R.string.compare),
             modifier = Modifier.padding(start = 20.dp, top = 12.dp),
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
@@ -446,7 +450,9 @@ private fun CompareFailureState(error: CatalogError, onRetry: () -> Unit) {
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = if (offline) "No internet connection" else "Something went wrong",
+                text = stringResource(
+                    if (offline) R.string.no_internet_connection else R.string.something_went_wrong
+                ),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontFamily = nunitoFamily,
                 fontSize = 18.sp,
@@ -455,8 +461,8 @@ private fun CompareFailureState(error: CatalogError, onRetry: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = if (offline) "Check your connection and try again"
-                else "We couldn't load countries for comparison.",
+                text = if (offline) stringResource(R.string.check_connection)
+                else stringResource(R.string.countries_load_error),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = nunitoSansFamily,
                 fontSize = 14.sp,
@@ -482,7 +488,7 @@ private fun CompareFailureState(error: CatalogError, onRetry: () -> Unit) {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (offline) "Retry" else "Try Again",
+                        text = stringResource(if (offline) R.string.retry else R.string.try_again),
                         color = MaterialTheme.colorScheme.onPrimary,
                         fontFamily = nunitoFamily,
                         fontSize = 14.sp,
@@ -537,7 +543,7 @@ private fun AddCountryBottomSheet(
                     .background(MaterialTheme.colorScheme.outlineVariant)
             )
             Text(
-                text = "Add Country",
+                text = stringResource(R.string.add_country),
                 modifier = Modifier.padding(top = 20.dp),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = nunitoFamily,
@@ -549,9 +555,10 @@ private fun AddCountryBottomSheet(
             if (availableCountries.isEmpty()) {
                 Text(
                     text = when {
-                        countries.isEmpty() -> "No countries available"
-                        countries.all { it.country.id in selectedIds } -> "All countries are already selected"
-                        else -> "No countries found"
+                        countries.isEmpty() -> stringResource(R.string.countries_unavailable)
+                        countries.all { it.country.id in selectedIds } ->
+                            stringResource(R.string.all_countries_selected)
+                        else -> stringResource(R.string.no_countries_found)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -612,7 +619,7 @@ private fun AddCountrySearchField(query: String, onQueryChanged: (String) -> Uni
                 Box {
                     if (query.isEmpty()) {
                         Text(
-                            text = "Search countries...",
+                            text = stringResource(R.string.search_countries),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = nunitoSansFamily,
                             fontSize = 14.sp
@@ -660,7 +667,10 @@ private fun AddCountryRow(item: CountryListItem, onAdd: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_add),
-                contentDescription = "Add ${item.country.name}",
+                contentDescription = stringResource(
+                    R.string.add_country_to_compare,
+                    item.country.name
+                ),
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(18.dp)
             )
@@ -693,7 +703,7 @@ private fun CountryFlag(
     } else {
         AsyncImage(
             model = item.country.flagUrl,
-            contentDescription = "${item.country.name} flag",
+            contentDescription = stringResource(R.string.country_flag, item.country.name),
             modifier = modifier.clip(RoundedCornerShape(cornerRadius)),
             contentScale = ContentScale.Crop
         )

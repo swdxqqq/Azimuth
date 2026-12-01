@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -48,7 +49,14 @@ import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 import java.util.Locale
 
-private val regions = listOf("All", "Europe", "Asia", "Africa", "America", "Oceania")
+private val regions = listOf(
+    "All" to R.string.region_all,
+    "Europe" to R.string.region_europe,
+    "Asia" to R.string.region_asia,
+    "Africa" to R.string.region_africa,
+    "America" to R.string.region_america,
+    "Oceania" to R.string.region_oceania
+)
 
 @Composable
 fun CatalogScreen(
@@ -98,7 +106,7 @@ private fun CatalogContent(
                 .padding(horizontal = 20.dp)
         ) {
             CatalogHeader(
-                title = "Find your country",
+                title = stringResource(R.string.find_your_country),
                 onFilterClick = onFilterClick,
                 onAccountClick = onAccountClick,
                 modifier = Modifier.padding(top = 12.dp)
@@ -175,7 +183,7 @@ private fun CatalogHeader(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_tune),
-                    contentDescription = "Set priorities",
+                    contentDescription = stringResource(R.string.set_priorities),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
@@ -190,7 +198,7 @@ private fun CatalogHeader(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_account_circle),
-                    contentDescription = "Account",
+                    contentDescription = stringResource(R.string.account),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(19.dp)
                 )
@@ -231,7 +239,7 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit) {
                 Box {
                     if (value.isEmpty()) {
                         Text(
-                            text = "Search countries...",
+                            text = stringResource(R.string.search_countries),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = nunitoSansFamily,
                             fontSize = 14.sp
@@ -255,7 +263,7 @@ private fun RegionChips(
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        regions.forEach { region ->
+        regions.forEach { (region, labelRes) ->
             val selected = selectedRegion == region
             Box(
                 modifier = Modifier
@@ -278,7 +286,7 @@ private fun RegionChips(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = region,
+                    text = stringResource(labelRes),
                     color = if (selected) MaterialTheme.colorScheme.onPrimary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = nunitoSansFamily,
@@ -339,7 +347,7 @@ fun CountryCard(
             } else {
                 AsyncImage(
                     model = country.flagUrl,
-                    contentDescription = "${country.name} flag",
+                    contentDescription = stringResource(R.string.country_flag, country.name),
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(8.dp)),
@@ -406,7 +414,10 @@ fun CountryCard(
                 }
                 recommendationScore?.let { score ->
                     Text(
-                        text = "Score ${String.format(Locale.US, "%.3f", score)}",
+                        text = stringResource(
+                            R.string.score_format,
+                            String.format(Locale.US, "%.3f", score)
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = nunitoSansFamily,
                         fontSize = 12.sp,
@@ -426,7 +437,9 @@ fun CountryCard(
                 painter = painterResource(
                     id = if (isFavorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite
                 ),
-                contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                contentDescription = stringResource(
+                    if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
+                ),
                 tint = if (isFavorite) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = if (isFavorite) {
@@ -459,7 +472,7 @@ private fun CatalogEmptyState(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            text = "No countries found",
+            text = stringResource(R.string.no_countries_found),
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
             fontSize = 18.sp,
@@ -467,7 +480,7 @@ private fun CatalogEmptyState(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Try a different search term or change filters",
+            text = stringResource(R.string.search_or_filters_hint),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = nunitoSansFamily,
             fontSize = 14.sp,
@@ -491,7 +504,7 @@ private fun CatalogFailureState(
                 .padding(horizontal = 20.dp)
         ) {
             CatalogHeader(
-                title = "Find your country",
+                title = stringResource(R.string.find_your_country),
                 onFilterClick = onFilterClick,
                 onAccountClick = onAccountClick,
                 modifier = Modifier.padding(top = 12.dp)
@@ -519,7 +532,9 @@ private fun CatalogFailureState(
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = if (isOffline) "No internet connection" else "Something went wrong",
+                text = stringResource(
+                    if (isOffline) R.string.no_internet_connection else R.string.something_went_wrong
+                ),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontFamily = nunitoFamily,
                 fontSize = 18.sp,
@@ -528,8 +543,8 @@ private fun CatalogFailureState(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = if (isOffline) "Check your connection and try again"
-                else "We couldn't load the catalog. Please try again.",
+                text = if (isOffline) stringResource(R.string.check_connection)
+                else stringResource(R.string.catalog_load_error),
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = nunitoSansFamily,
@@ -555,7 +570,7 @@ private fun CatalogFailureState(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (isOffline) "Retry" else "Try Again",
+                    text = stringResource(if (isOffline) R.string.retry else R.string.try_again),
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontFamily = nunitoFamily,
                     fontSize = 14.sp,
