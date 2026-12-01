@@ -20,22 +20,35 @@ class CurrentsClient(HttpClient):
         params = {**(params or {}), 'apiKey': self.api_key}
         return self.get(f"{self.BASE_URL}{endpoint}?{urlencode(params)}")
 
-    def _articles(self, endpoint: str, params: Optional[Dict] = None) -> List[Dict]:
+    def _articles(self, endpoint: str, params: Optional[Dict] = None) -> Optional[List[Dict]]:
         result = self._fetch(endpoint, params)
-        if result and result.get('status') == 'ok':
+        if result is not None and result.get('status') == 'ok':
             return result.get('news', [])
-        return []
+        return None
+
+    @staticmethod
+    def _country_code(country: str) -> Optional[str]:
+        code = COUNTRY_CODES.get(country)
+        if code:
+            return code
+        if len(country) == 2 and country.isalpha():
+            return country.upper()
+        return None
 
     def get_latest_news(
         self,
         country: Optional[str] = None,
-        language: str = "en",
+        language: Optional[str] = "en",
         category: Optional[str] = None,
         page_size: int = 20
-    ) -> List[Dict]:
-        params = {'language': language, 'page_size': min(page_size, 20)}
-        code = COUNTRY_CODES.get(country) if country else None
-        if code:
+    ) -> Optional[List[Dict]]:
+        params = {'page_size': min(page_size, 20)}
+        if language:
+            params['language'] = language
+        if country:
+            code = self._country_code(country)
+            if not code:
+                return []
             params['country'] = code
         if category:
             params['category'] = category
@@ -47,10 +60,12 @@ class CurrentsClient(HttpClient):
         country: Optional[str] = None,
         language: str = "en",
         page_size: int = 20
-    ) -> List[Dict]:
+    ) -> Optional[List[Dict]]:
         params = {'query': query, 'language': language, 'page_size': min(page_size, 20)}
-        code = COUNTRY_CODES.get(country) if country else None
-        if code:
+        if country:
+            code = self._country_code(country)
+            if not code:
+                return []
             params['country'] = code
         return self._articles("/search", params)
 
@@ -71,13 +86,3 @@ class CurrentsClient(HttpClient):
             'categories': top,
             'score': min(len(articles) / 20, 1.0) * 100
         }
-
-
-if __name__ == "__main__":
-    API_KEY = "t8dbPoaxCJrAnenUNxldAXr-8V9woWHUdXXG86ZBvfBRUG-M"
-
-    client = CurrentsClient(API_KEY)
-    articles = client.get_latest_news(country="Germany", page_size=3)
-    for a in articles:
-        print(f"  {a.get('title', '')[:60]}  [{a.get('published', '')}]")
-    print(f"\nNews score Germany: {client.get_country_news_score('Germany')}")

@@ -18,6 +18,7 @@ class Country(Base):
     population = Column(BigInteger, nullable=True)
     languages = Column(JSON, nullable=True)
     timezone = Column(String(100), nullable=True)
+    news_cache_fetched_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
