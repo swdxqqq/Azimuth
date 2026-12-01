@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.azimuth_mobile.domain.model.CountryCurrencyRate
 import com.example.azimuth_mobile.domain.model.CountryDetails
 import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
+import com.example.azimuth_mobile.domain.model.NewsArticle
 import com.example.azimuth_mobile.domain.usecase.GetCountryDetailsUseCase
 import com.example.azimuth_mobile.domain.usecase.GetCurrencyRateUseCase
 import com.example.azimuth_mobile.domain.usecase.GetCountryEconomyUseCase
+import com.example.azimuth_mobile.domain.usecase.GetNewsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
@@ -25,29 +27,41 @@ enum class CountryDetailError {
     General
 }
 
+enum class NewsLoadError {
+    NoInternet,
+    General
+}
+
 data class CountryDetailUiState(
     val countryId: Int? = null,
     val details: CountryDetails? = null,
     val currencyRate: CountryCurrencyRate? = null,
     val economicHistory: List<EconomicHistoryPoint> = emptyList(),
+    val news: List<NewsArticle> = emptyList(),
     val isLoading: Boolean = true,
     val isCurrencyLoading: Boolean = false,
     val isEconomyLoading: Boolean = false,
-    val error: CountryDetailError? = null
+    val error: CountryDetailError? = null,
+    val newsRequested: Boolean = false,
+    val isNewsLoading: Boolean = false,
+    val newsError: NewsLoadError? = null
 )
 
 @HiltViewModel
 class CountryDetailViewModel @Inject constructor(
     private val getCountryDetails: GetCountryDetailsUseCase,
     private val getCurrencyRate: GetCurrencyRateUseCase,
-    private val getCountryEconomy: GetCountryEconomyUseCase
+    private val getCountryEconomy: GetCountryEconomyUseCase,
+    private val getNews: GetNewsUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(CountryDetailUiState())
     val uiState = _uiState.asStateFlow()
     private var loadJob: Job? = null
+    private var newsJob: Job? = null
 
     fun loadCountry(countryId: Int) {
         loadJob?.cancel()
+        newsJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.value = CountryDetailUiState(countryId = countryId)
             try {
@@ -101,6 +115,35 @@ class CountryDetailViewModel @Inject constructor(
                         isEconomyLoading = false,
                         error = CountryDetailError.General
                     )
+                }
+            }
+        }
+    }
+
+    fun loadNews() {
+        val currentState = _uiState.value
+        val country = currentState.details?.country ?: return
+        if (currentState.isNewsLoading) return
+        if (currentState.newsRequested && currentState.newsError == null) return
+
+        _uiState.update {
+            it.copy(newsRequested = true, isNewsLoading = true, newsError = null)
+        }
+        newsJob = viewModelScope.launch {
+            try {
+                val articles = getNews(country, limit = 10)
+                _uiState.update {
+                    it.copy(news = articles, isNewsLoading = false, newsError = null)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: IOException) {
+                _uiState.update {
+                    it.copy(isNewsLoading = false, newsError = NewsLoadError.NoInternet)
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(isNewsLoading = false, newsError = NewsLoadError.General)
                 }
             }
         }

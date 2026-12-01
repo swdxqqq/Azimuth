@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +57,7 @@ import com.example.azimuth_mobile.domain.model.CountryDetails
 import com.example.azimuth_mobile.domain.model.CountryMetrics
 import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
 import com.example.azimuth_mobile.domain.model.EconomicIndicatorDetail
+import com.example.azimuth_mobile.domain.model.NewsArticle
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 import java.text.NumberFormat
@@ -66,7 +70,8 @@ fun CountryDetailScreen(
     onBack: () -> Unit,
     onFavoriteClick: () -> Unit,
     onCompareClick: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onNewsClick: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -107,7 +112,12 @@ fun CountryDetailScreen(
                     isEconomyLoading = state.isEconomyLoading,
                     isFavorite = isFavorite,
                     onFavoriteClick = onFavoriteClick,
-                    onCompareClick = onCompareClick
+                    onCompareClick = onCompareClick,
+                    news = state.news,
+                    newsRequested = state.newsRequested,
+                    isNewsLoading = state.isNewsLoading,
+                    newsError = state.newsError,
+                    onNewsClick = onNewsClick
                 )
             }
         }
@@ -123,7 +133,12 @@ private fun CountryDetailContent(
     isEconomyLoading: Boolean,
     isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
-    onCompareClick: () -> Unit
+    onCompareClick: () -> Unit,
+    news: List<NewsArticle>,
+    newsRequested: Boolean,
+    isNewsLoading: Boolean,
+    newsError: NewsLoadError?,
+    onNewsClick: () -> Unit
 ) {
     val countryMetrics = details.metrics
     val purchasingPower = countryMetrics?.purchasingPower?.let { value ->
@@ -220,10 +235,172 @@ private fun CountryDetailContent(
                 isCurrencyLoading = isCurrencyLoading
             )
         }
+        item {
+            OutlinedButton(
+                onClick = onNewsClick,
+                enabled = !isNewsLoading,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 14.dp)
+            ) {
+                if (isNewsLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(10.dp))
+                }
+                Text(
+                    text = stringResource(R.string.latest_news),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontFamily = nunitoFamily,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+        if (newsRequested) {
+            when {
+                isNewsLoading -> item { NewsLoadingMessage() }
+                newsError != null -> item {
+                    NewsErrorMessage(error = newsError, onRetry = onNewsClick)
+                }
+                news.isEmpty() -> item { NewsEmptyMessage() }
+                else -> items(
+                    items = news,
+                    key = { "${it.url}_${it.publishedAt}" }
+                ) { article ->
+                    NewsArticleCard(article)
+                }
+            }
+        }
     }
 
     if (showClimateInfo) {
         ClimateScoreInfoDialog(onDismiss = { showClimateInfo = false })
+    }
+}
+
+@Composable
+private fun NewsLoadingMessage() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = stringResource(R.string.loading_news),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = nunitoSansFamily,
+            fontSize = 14.sp
+        )
+    }
+}
+
+@Composable
+private fun NewsEmptyMessage() {
+    Text(
+        text = stringResource(R.string.no_news_available),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontFamily = nunitoSansFamily,
+        fontSize = 14.sp,
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
+private fun NewsErrorMessage(error: NewsLoadError, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(
+                if (error == NewsLoadError.NoInternet) R.string.news_connection_error
+                else R.string.news_load_error
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = nunitoSansFamily,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center
+        )
+        TextButton(onClick = onRetry) {
+            Text(
+                text = stringResource(R.string.retry),
+                fontFamily = nunitoFamily,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+@Composable
+private fun NewsArticleCard(article: NewsArticle) {
+    val uriHandler = LocalUriHandler.current
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                enabled = article.url.isNotBlank(),
+                role = Role.Button
+            ) {
+                runCatching { uriHandler.openUri(article.url) }
+            },
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text(
+                text = article.title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontFamily = nunitoFamily,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            val metadata = listOfNotNull(
+                article.source?.takeIf(String::isNotBlank),
+                article.publishedAt.substringBefore("T").takeIf(String::isNotBlank)
+            ).joinToString(" · ")
+            if (metadata.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = metadata,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = nunitoSansFamily,
+                    fontSize = 12.sp
+                )
+            }
+            article.description?.takeIf(String::isNotBlank)?.let { description ->
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = description,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = nunitoSansFamily,
+                    fontSize = 14.sp,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            article.category?.takeIf(String::isNotBlank)?.let { category ->
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = category.replaceFirstChar { it.uppercase() },
+                    color = MaterialTheme.colorScheme.primary,
+                    fontFamily = nunitoSansFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
     }
 }
 

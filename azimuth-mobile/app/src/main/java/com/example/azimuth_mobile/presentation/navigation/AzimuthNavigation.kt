@@ -242,7 +242,8 @@ fun AzimuthNavigation() {
                         viewModel.addToCompare(countryId)
                         navigateTo(navController, Routes.Compare)
                     },
-                    onRetry = { detailViewModel.loadCountry(countryId) }
+                    onRetry = { detailViewModel.loadCountry(countryId) },
+                    onNewsClick = detailViewModel::loadNews
                 )
             }
         }

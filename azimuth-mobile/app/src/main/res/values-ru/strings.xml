@@ -144,6 +144,11 @@
     <string name="unemployment_percent">Безработица (%)</string>
     <string name="sort_by_date">По дате</string>
     <string name="sort_alphabetically">А–Я</string>
+    <string name="latest_news">Последние новости</string>
+    <string name="loading_news">Загружаем новости страны…</string>
+    <string name="no_news_available">Свежих новостей об этой стране нет.</string>
+    <string name="news_load_error">Новости для этой страны могут быть недоступны. Попробуйте ещё раз.</string>
+    <string name="news_connection_error">Проверьте подключение к интернету и попробуйте снова.</string>
     <string name="auth_invalid_email">Введите корректный адрес электронной почты.</string>
     <string name="auth_password_required">Введите пароль.</string>
     <string name="auth_password_too_short">Пароль должен содержать не менее 8 символов.</string>
