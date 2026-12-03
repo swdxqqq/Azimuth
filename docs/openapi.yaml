@@ -978,6 +978,10 @@ components:
                 format: uri
               metrics:
                 $ref: '#/components/schemas/CountryMetrics'
+              metrics_year:
+                type: integer
+                nullable: true
+                description: Год набора объединённых метрик страны (экономические показатели имеют собственные годы)
         total:
           type: integer
           description: Общее количество стран
@@ -1015,6 +1019,10 @@ components:
               description: Часовой пояс столицы в формате IANA
             metrics:
               $ref: '#/components/schemas/CountryMetrics'
+            metrics_year:
+              type: integer
+              nullable: true
+              description: Год набора объединённых метрик страны (экономические показатели имеют собственные годы)
             economic_indicators:
               type: object
               additionalProperties:

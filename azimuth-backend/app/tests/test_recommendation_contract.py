@@ -90,7 +90,7 @@ class TestRecommendationContract(unittest.TestCase):
             SimpleNamespace(metric_type=metric_type, value=value)
             for metric_type, value in metric_types.items()
         ]
-        adapter = RecSysAdapter(_FakeDatabase(country, metrics))
+        adapter = RecSysAdapter(_FakeDatabase(country, metrics), year=2025)
 
         data_frame = adapter._load_data_from_db()
 

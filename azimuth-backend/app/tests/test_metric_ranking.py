@@ -53,7 +53,11 @@ class TestMetricRanking(unittest.TestCase):
             (6, "Taiwan"),
         ]
 
-        ranks = load_global_metric_ranks(data_dir, database_countries)
+        ranks = load_global_metric_ranks(
+            data_dir,
+            database_countries,
+            year=2025,
+        )
 
         self.assertEqual(ranks["purchasing_power"][1][1], 139)
         self.assertEqual(ranks["purchasing_power"][1][0], 1)
