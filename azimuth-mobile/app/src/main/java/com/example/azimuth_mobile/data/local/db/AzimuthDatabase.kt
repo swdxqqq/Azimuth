@@ -9,7 +9,7 @@ import com.example.azimuth_mobile.data.local.entity.FavoriteEntity
 
 @Database(
     entities = [CountryEntity::class, FavoriteEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AzimuthDatabase : RoomDatabase() {

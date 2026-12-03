@@ -11,8 +11,10 @@
     <string name="russian">Русский</string>
     <string name="theme">Theme</string>
     <string name="theme_system">System</string>
+    <string name="theme_system_current">System · %1$s</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="choose_language">Choose the app display language</string>
     <string name="sign_out">Sign out</string>
     <string name="close">Close</string>
     <string name="back">Back</string>
@@ -149,6 +151,8 @@
     <string name="no_news_available">No recent news is available for this country.</string>
     <string name="news_load_error">News may not be available for this country. Please try again.</string>
     <string name="news_connection_error">Check your internet connection and try again.</string>
+    <string name="country_metrics_year">Country metrics · %1$d</string>
+    <string name="favorite_action_error">Couldn’t sync favorites. Please try again.</string>
     <string name="auth_invalid_email">Enter a valid email address.</string>
     <string name="auth_password_required">Enter your password.</string>
     <string name="auth_password_too_short">Password must be at least 8 characters.</string>

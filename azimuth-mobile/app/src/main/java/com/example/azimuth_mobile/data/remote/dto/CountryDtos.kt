@@ -16,7 +16,8 @@ data class CountryListItemDto(
     val capital: String,
     val region: String,
     @SerializedName("flag_url") val flagUrl: String,
-    val metrics: CountryMetricsDto? = null
+    val metrics: CountryMetricsDto? = null,
+    @SerializedName("metrics_year") val metricsYear: Int? = null
 )
 
 data class CountryMetricsDto(
@@ -55,7 +56,8 @@ data class CountryDetailResponseDto(
     val timezone: String? = null,
     val metrics: CountryMetricsDto?,
     @SerializedName("economic_indicators") val economicIndicators: Map<String, EconomicIndicatorDetailDto>?,
-    val news: List<NewsArticleDto>?
+    val news: List<NewsArticleDto>?,
+    @SerializedName("metrics_year") val metricsYear: Int? = null
 )
 
 data class EconomicIndicatorDetailDto(

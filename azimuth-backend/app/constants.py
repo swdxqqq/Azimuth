@@ -1,5 +1,7 @@
 from typing import Dict, Set
 
+ACTIVE_METRICS_YEAR = 2026
+
 # ISO 3166-1 alpha-2 country codes
 COUNTRY_CODES: Dict[str, str] = {
     'Switzerland': 'CH', 'Iceland': 'IS', 'Singapore': 'SG',

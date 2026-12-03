@@ -2,19 +2,26 @@ package com.example.azimuth_mobile.presentation.catalog
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.model.CountryListItem
 import com.example.azimuth_mobile.domain.model.Preference
 import com.example.azimuth_mobile.domain.model.TemperaturePreference
 import com.example.azimuth_mobile.domain.usecase.GetCountriesUseCase
+import com.example.azimuth_mobile.domain.usecase.GetFavoritesUseCase
 import com.example.azimuth_mobile.domain.usecase.GetRecommendationsUseCase
+import com.example.azimuth_mobile.domain.usecase.ToggleFavoriteUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import retrofit2.HttpException
 
@@ -35,6 +42,8 @@ data class CatalogUiState(
     val query: String = "",
     val selectedRegion: String = "All",
     val favoriteIds: List<Int> = emptyList(),
+    val pendingFavoriteIds: Set<Int> = emptySet(),
+    val favoriteActionError: Int? = null,
     val compareIds: List<Int> = emptyList(),
     val isLoading: Boolean = true,
     val error: CatalogError? = null,
@@ -63,18 +72,27 @@ data class CatalogUiState(
 @HiltViewModel
 class CatalogViewModel @Inject constructor(
     private val getCountries: GetCountriesUseCase,
-    private val getRecommendations: GetRecommendationsUseCase
+    private val getRecommendations: GetRecommendationsUseCase,
+    private val getFavorites: GetFavoritesUseCase,
+    private val toggleFavoriteUseCase: ToggleFavoriteUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(CatalogUiState())
     val uiState = _uiState.asStateFlow()
     private var lastRecommendationInput: Pair<List<Preference>, TemperaturePreference?>? = null
+    private val favoriteActionsMutex = Mutex()
+    private val pendingFavoriteGenerations = mutableMapOf<Int, Long>()
+    private val favoriteActionJobs = mutableSetOf<Job>()
+    private var countriesLoadJob: Job? = null
+    private var favoritesLoadJob: Job? = null
+    private var favoriteSessionGeneration = 0L
 
     init {
         loadCountries()
     }
 
     fun loadCountries() {
-        viewModelScope.launch {
+        countriesLoadJob?.cancel()
+        countriesLoadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 val result = getCountries(page = 1, limit = 100)
@@ -86,14 +104,67 @@ class CatalogViewModel @Inject constructor(
                         error = null
                     )
                 }
+                loadFavorites()
             } catch (error: CancellationException) {
                 throw error
             } catch (_: IOException) {
                 _uiState.update { it.copy(isLoading = false, error = CatalogError.NoInternet) }
+                loadFavorites()
+            } catch (error: HttpException) {
+                _uiState.update { it.copy(isLoading = false, error = CatalogError.General) }
+                if (error.code() != 401 && error.code() != 403) loadFavorites()
             } catch (_: Exception) {
                 _uiState.update { it.copy(isLoading = false, error = CatalogError.General) }
+                loadFavorites()
             }
         }
+    }
+
+    private fun loadFavorites() {
+        favoritesLoadJob?.cancel()
+        val generation = favoriteSessionGeneration
+        favoritesLoadJob = viewModelScope.launch {
+            try {
+                val favoriteIds = favoriteActionsMutex.withLock {
+                    getFavorites().items.map { it.id }.distinct()
+                }
+                if (generation != favoriteSessionGeneration) return@launch
+                _uiState.update {
+                    it.copy(
+                        favoriteIds = favoriteIds,
+                        favoriteActionError = null
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update {
+                        it.copy(favoriteActionError = R.string.favorite_action_error)
+                    }
+                }
+            }
+        }
+    }
+
+    fun clearFavorites() {
+        favoriteSessionGeneration += 1
+        countriesLoadJob?.cancel()
+        favoritesLoadJob?.cancel()
+        favoriteActionJobs.toList().forEach(Job::cancel)
+        favoriteActionJobs.clear()
+        pendingFavoriteGenerations.clear()
+        _uiState.update {
+            it.copy(
+                favoriteIds = emptyList(),
+                pendingFavoriteIds = emptySet(),
+                favoriteActionError = null
+            )
+        }
+    }
+
+    fun clearFavoriteActionError() {
+        _uiState.update { it.copy(favoriteActionError = null) }
     }
 
     fun onQueryChanged(query: String) {
@@ -105,14 +176,60 @@ class CatalogViewModel @Inject constructor(
     }
 
     fun toggleFavorite(countryId: Int) {
-        _uiState.update { state ->
-            val favorites = if (countryId in state.favoriteIds) {
-                state.favoriteIds - countryId
-            } else {
-                state.favoriteIds + countryId
-            }
-            state.copy(favoriteIds = favorites)
+        val generation = favoriteSessionGeneration
+        if (pendingFavoriteGenerations[countryId] == generation) return
+        pendingFavoriteGenerations[countryId] = generation
+        _uiState.update {
+            it.copy(
+                pendingFavoriteIds = it.pendingFavoriteIds + countryId,
+                favoriteActionError = null
+            )
         }
+        val actionJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                favoriteActionsMutex.withLock {
+                    if (generation != favoriteSessionGeneration) return@withLock
+                    val shouldAdd = countryId !in _uiState.value.favoriteIds
+                    if (shouldAdd) {
+                        toggleFavoriteUseCase.add(countryId)
+                    } else {
+                        toggleFavoriteUseCase.remove(countryId)
+                    }
+                    _uiState.update { state ->
+                        val favorites = if (shouldAdd) {
+                            (state.favoriteIds + countryId).distinct()
+                        } else {
+                            state.favoriteIds - countryId
+                        }
+                        if (generation == favoriteSessionGeneration) {
+                            state.copy(favoriteIds = favorites, favoriteActionError = null)
+                        } else {
+                            state
+                        }
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update {
+                        it.copy(favoriteActionError = R.string.favorite_action_error)
+                    }
+                }
+            } finally {
+                if (pendingFavoriteGenerations[countryId] == generation) {
+                    pendingFavoriteGenerations.remove(countryId)
+                    if (generation == favoriteSessionGeneration) {
+                        _uiState.update {
+                            it.copy(pendingFavoriteIds = it.pendingFavoriteIds - countryId)
+                        }
+                    }
+                }
+            }
+        }
+        favoriteActionJobs += actionJob
+        actionJob.invokeOnCompletion { favoriteActionJobs.remove(actionJob) }
+        actionJob.start()
     }
 
     fun addToCompare(countryId: Int) {

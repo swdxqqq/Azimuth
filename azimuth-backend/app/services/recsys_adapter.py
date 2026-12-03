@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Dict, List
 import pandas as pd
 from sqlalchemy.orm import Session
+from app.constants import ACTIVE_METRICS_YEAR
 from app.models.country import Country, Metric
 from app.recsys.config import (
     TEMPERATURE_COLUMN,
@@ -13,7 +14,7 @@ from app.recsys.engine import RecSysEngine
 
 
 class RecSysAdapter:
-    def __init__(self, db: Session, year: int = 2025):
+    def __init__(self, db: Session, year: int = ACTIVE_METRICS_YEAR):
         self.db = db
         self.year = year
 

@@ -31,6 +31,14 @@ object DatabaseModule {
         }
     }
 
+    private val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                "ALTER TABLE countries ADD COLUMN metricsYear INTEGER NOT NULL DEFAULT 2025"
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AzimuthDatabase {
@@ -38,7 +46,7 @@ object DatabaseModule {
             context,
             AzimuthDatabase::class.java,
             "azimuth_database"
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
     }
 
     @Provides

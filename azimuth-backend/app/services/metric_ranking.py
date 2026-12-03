@@ -4,12 +4,13 @@ from typing import Callable, Dict, Iterable, Optional, Tuple
 import pandas as pd
 from sqlalchemy.orm import Session
 
+from app.constants import ACTIVE_METRICS_YEAR
 from app.models.country import Country
 from app.services.country_reference import _country_key, _hdi_key, load_hdi_data
 
 
 RANKED_METRICS = ("purchasing_power", "hdi")
-RANK_DATA_YEAR = 2025
+RANK_DATA_YEAR = ACTIVE_METRICS_YEAR
 MetricRanks = Dict[str, Dict[int, Tuple[int, int]]]
 
 
@@ -46,17 +47,22 @@ def rank_metric_records(
     return ranks
 
 
-def get_global_metric_ranks(db: Session) -> MetricRanks:
+def get_global_metric_ranks(
+    db: Session,
+    year: int = ACTIVE_METRICS_YEAR,
+) -> MetricRanks:
     countries = db.query(Country.id, Country.name).all()
     return load_global_metric_ranks(
         Path(__file__).resolve().parents[2] / "data",
         countries,
+        year=year,
     )
 
 
 def load_global_metric_ranks(
     data_dir: Path,
     countries: Iterable[Tuple[int, str]],
+    year: int = ACTIVE_METRICS_YEAR,
 ) -> MetricRanks:
     """Use full source files, not the current app page or a partial DB import."""
     purchasing_power_file = data_dir / "cost-of-living_country.csv"
@@ -64,7 +70,7 @@ def load_global_metric_ranks(
     required = {"Country", "Year", "Local Purchasing Power Index"}
     if not required.issubset(frame.columns):
         raise ValueError("Cost-of-living source is missing ranking columns")
-    frame = frame[frame["Year"] == RANK_DATA_YEAR]
+    frame = frame[frame["Year"] == year]
     purchasing_values = (
         frame.groupby("Country", as_index=False)["Local Purchasing Power Index"]
         .mean()

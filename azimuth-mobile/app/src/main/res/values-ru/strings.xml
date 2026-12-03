@@ -11,8 +11,10 @@
     <string name="russian">Русский</string>
     <string name="theme">Тема</string>
     <string name="theme_system">Как в системе</string>
+    <string name="theme_system_current">Система · %1$s</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
+    <string name="choose_language">Выберите язык интерфейса приложения</string>
     <string name="sign_out">Выйти</string>
     <string name="close">Закрыть</string>
     <string name="back">Назад</string>
@@ -149,6 +151,8 @@
     <string name="no_news_available">Свежих новостей об этой стране нет.</string>
     <string name="news_load_error">Новости для этой страны могут быть недоступны. Попробуйте ещё раз.</string>
     <string name="news_connection_error">Проверьте подключение к интернету и попробуйте снова.</string>
+    <string name="country_metrics_year">Метрики страны · %1$d</string>
+    <string name="favorite_action_error">Не удалось синхронизировать избранное. Попробуйте ещё раз.</string>
     <string name="auth_invalid_email">Введите корректный адрес электронной почты.</string>
     <string name="auth_password_required">Введите пароль.</string>
     <string name="auth_password_too_short">Пароль должен содержать не менее 8 символов.</string>

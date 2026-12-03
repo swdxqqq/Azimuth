@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+from app.constants import ACTIVE_METRICS_YEAR
 from app.database import get_db
 from app.models.country import Country
 from app.schemas.recommend import RecommendationRequest, RecommendationResponse, RecommendationItem
@@ -10,7 +11,7 @@ router = APIRouter(prefix="/recommend", tags=["Recommendations"])
 
 @router.post("", response_model=RecommendationResponse)
 def get_recommendations(request: RecommendationRequest, db: Session = Depends(get_db)):
-    adapter = RecSysAdapter(db)
+    adapter = RecSysAdapter(db, year=ACTIVE_METRICS_YEAR)
 
     temp_pref = None
     if request.temperature_preference:

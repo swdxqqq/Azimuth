@@ -16,6 +16,7 @@ class CountryListItem(CountryBase):
     model_config = ConfigDict(from_attributes=True)
     
     metrics: Optional[dict] = None
+    metrics_year: Optional[int] = None
 
 
 class CountryDetail(CountryBase):
@@ -27,6 +28,7 @@ class CountryDetail(CountryBase):
     languages: Optional[List[str]] = None
     timezone: Optional[str] = None
     metrics: Optional[dict] = None
+    metrics_year: Optional[int] = None
     economic_indicators: Optional[dict] = None
     news: Optional[List[dict]] = None
 

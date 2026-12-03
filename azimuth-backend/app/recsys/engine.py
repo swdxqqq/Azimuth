@@ -4,6 +4,7 @@ from typing import Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from app.constants import ACTIVE_METRICS_YEAR
 from .config import (
     CRITERIA,
     CriterionDirection,
@@ -15,7 +16,11 @@ from .config import (
 
 
 class RecSysEngine:
-    def __init__(self, year: int = 2025, config: Optional[EngineConfig] = None):
+    def __init__(
+        self,
+        year: int = ACTIVE_METRICS_YEAR,
+        config: Optional[EngineConfig] = None,
+    ):
         self.year = year
         self.config = config or EngineConfig()
         self._data_dir = Path(__file__).parent.parent.parent / "data"

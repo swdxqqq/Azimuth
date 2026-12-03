@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,9 +88,19 @@ fun AzimuthNavigation() {
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = currentBackStackEntry?.destination?.route ?: Routes.Session
     var showPriorities by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val favoriteActionError = state.favoriteActionError?.let { stringResource(it) }
+
+    LaunchedEffect(favoriteActionError) {
+        favoriteActionError?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.clearFavoriteActionError()
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             if (
                 currentRoute != Routes.Session &&
@@ -129,6 +141,7 @@ fun AzimuthNavigation() {
                 LaunchedEffect(sessionState.isChecking, sessionState.isAuthenticated) {
                     if (!sessionState.isChecking) {
                         val startRoute = if (sessionState.isAuthenticated) {
+                            viewModel.loadCountries()
                             Routes.Catalog
                         } else {
                             Routes.AuthRequired
@@ -163,6 +176,7 @@ fun AzimuthNavigation() {
                         if (!navController.popBackStack()) navigateTo(navController, Routes.Catalog)
                     },
                     onAuthenticated = {
+                        viewModel.loadCountries()
                         if (!navController.popBackStack(Routes.Catalog, inclusive = false)) {
                             navigateTo(navController, Routes.Catalog)
                         }
@@ -173,6 +187,7 @@ fun AzimuthNavigation() {
                 AuthScreen(
                     onBack = {},
                     onAuthenticated = {
+                        viewModel.loadCountries()
                         navController.navigate(Routes.Catalog) {
                             popUpTo(Routes.AuthRequired) { inclusive = true }
                             launchSingleTop = true
@@ -187,6 +202,7 @@ fun AzimuthNavigation() {
                         if (!navController.popBackStack()) navigateTo(navController, Routes.Catalog)
                     },
                     onLoggedOut = {
+                        viewModel.clearFavorites()
                         navController.navigate(Routes.AuthRequired) {
                             popUpTo(Routes.Catalog) { inclusive = true }
                             launchSingleTop = true

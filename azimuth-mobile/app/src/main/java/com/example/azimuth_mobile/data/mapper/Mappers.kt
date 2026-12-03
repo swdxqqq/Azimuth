@@ -42,7 +42,8 @@ fun CountryListItemDto.toDomain(): CountryListItem = CountryListItem(
         region = region,
         flagUrl = BackendConfig.resolveAssetUrl(flagUrl)
     ),
-    metrics = metrics?.toDomain()
+    metrics = metrics?.toDomain(),
+    metricsYear = metricsYear
 )
 
 // CountryMetrics
@@ -91,7 +92,8 @@ fun CountryDetailResponseDto.toDomain(): CountryDetails = CountryDetails(
     news = news?.map { it.toDomain() },
     population = population,
     languages = languages,
-    timezone = timezone
+    timezone = timezone,
+    metricsYear = metricsYear
 )
 
 fun EconomyHistoryPointDto.toDomain(): EconomicHistoryPoint = EconomicHistoryPoint(
@@ -141,7 +143,8 @@ fun CountryListItemDto.toEntity(): CountryEntity = CountryEntity(
     visaScore = metrics?.visaScore,
     internetSpeed = metrics?.internetSpeed,
     costOfLivingPlusRent = metrics?.costOfLivingPlusRent,
-    hdi = metrics?.hdi
+    hdi = metrics?.hdi,
+    metricsYear = metricsYear
 )
 
 // CountryEntity → CountryListItem (из кэша)
@@ -156,6 +159,7 @@ fun CountryEntity.toDomainListItem(): CountryListItem = CountryListItem(
         latitude = latitude,
         longitude = longitude
     ),
+    metricsYear = metricsYear,
     metrics = CountryMetrics(
         costOfLiving = costOfLiving,
         rentIndex = rentIndex,

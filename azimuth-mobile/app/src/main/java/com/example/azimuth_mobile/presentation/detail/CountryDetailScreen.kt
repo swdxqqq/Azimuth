@@ -199,6 +199,19 @@ private fun CountryDetailContent(
                 onCompareClick = onCompareClick
             )
         }
+        details.metricsYear?.let { metricsYear ->
+            item {
+                Text(
+                    text = stringResource(R.string.country_metrics_year, metricsYear),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = nunitoSansFamily,
+                    fontSize = 12.sp
+                )
+            }
+        }
         if (financialMetrics.isNotEmpty()) {
             item {
                 MetricDataCard(

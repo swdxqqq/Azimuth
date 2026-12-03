@@ -35,7 +35,8 @@ data class CountryMetrics(
 
 data class CountryListItem(
     val country: Country,
-    val metrics: CountryMetrics?
+    val metrics: CountryMetrics?,
+    val metricsYear: Int? = null
 )
 
 data class EconomicIndicatorDetail(
@@ -104,5 +105,6 @@ data class CountryDetails(
     val news: List<NewsArticle>?,
     val population: Long? = null,
     val languages: List<String>? = null,
-    val timezone: String? = null
+    val timezone: String? = null,
+    val metricsYear: Int? = null
 )

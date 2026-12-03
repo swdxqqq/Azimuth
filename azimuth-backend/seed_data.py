@@ -6,7 +6,12 @@ from app.database import engine, SessionLocal, Base
 from app.models.country import Country, Metric
 from app.models.user import User, UserPreference, FavoriteCountry
 from app.models.metrics import EconomicIndicator, NewsArticle
-from app.constants import METRICS_MAPPING
+from app.constants import (
+    ACTIVE_METRICS_YEAR,
+    COUNTRY_CODES,
+    METRICS_MAPPING,
+    REGIONS,
+)
 from app.services.country_reference import (
     get_country_reference,
     get_hdi_value,
@@ -56,296 +61,158 @@ def create_tables():
     print("Tables created successfully")
 
 
-def load_countries_data():
-    print("\nLoading countries data...")
-    
-    # Read main data file
-    df = pd.read_csv('data/merged_all_features_2025.csv')
-    
-    # Load capitals for additional info
-    capitals_df = pd.read_csv('data/capitals.csv')
-    capitals_dict = dict(zip(capitals_df['Country'], capitals_df['Capital']))
-    
-    # Load internet speed
-    internet_df = pd.read_csv('data/internet_speed.csv')
-    internet_dict = dict(zip(internet_df['Country'], internet_df['Value']))
-    
-    # Load visa score
-    visa_df = pd.read_csv('data/visa_score.csv')
-    visa_dict = dict(zip(visa_df['Country'], visa_df['Value']))
-    populations, languages = load_reference_data(Path(__file__).resolve().parent / "data")
-    hdi_values = load_hdi_data(Path(__file__).resolve().parent / "data" / "hdi.csv")
-    climate_scores = {
-        country_name: float(score)
-        for country_name, score in zip(df["Country"], df["climate_comfort_score"])
-        if pd.notna(score)
+def _country_region(country_name: str) -> str:
+    return next(
+        (region for region, country_names in REGIONS.items() if country_name in country_names),
+        "Unknown",
+    )
+
+
+def _metric_source(metric_type: str) -> str:
+    if metric_type == "climate":
+        return CLIMATE_SCORE_SOURCE
+    if metric_type == "quality_of_life":
+        return QUALITY_OF_LIFE_SOURCE
+    if metric_type == "hdi":
+        return HDI_SOURCE
+    if metric_type in ("internet_speed", "visa_score", "climate_avg_temp"):
+        return "other"
+    return FINANCIAL_METRICS_SOURCE
+
+
+def import_metrics_for_year(
+    db: Session,
+    year: int,
+    data_frame: pd.DataFrame,
+    capitals: dict,
+    populations: dict,
+    languages: dict,
+    hdi_values: dict,
+) -> tuple[int, int, int]:
+    """Add or refresh one metric-year without modifying rows from other years."""
+    countries_by_name = {
+        country.name: country for country in db.query(Country).all()
     }
-    country_rows = {
-        str(row["Country"]): row
-        for _, row in df.iterrows()
+    metrics_by_key = {
+        (metric.country_id, metric.metric_type): metric
+        for metric in db.query(Metric).filter(Metric.year == year).all()
     }
-    
-    db = SessionLocal()
-    
-    try:
-        existing_country_count = db.query(Country).count()
-        if existing_country_count:
-            updated_flags = 0
-            updated_reference = 0
-            updated_climate = 0
-            updated_composite_metrics = 0
-            for country in db.query(Country).all():
-                flag_url = get_flag_url(country.code, country.name)
-                if country.flag_url != flag_url:
-                    country.flag_url = flag_url
-                    updated_flags += 1
+    new_country_count = 0
+    changed_metric_count = 0
 
-                reference = get_country_reference(
-                    country.name,
-                    country.code,
-                    populations,
-                    languages,
-                )
-                for field, value in reference.items():
-                    if value is not None and getattr(country, field) != value:
-                        setattr(country, field, value)
-                        updated_reference += 1
+    metric_mapping = {
+        **METRICS_MAPPING,
+        "quality_of_life": None,
+        "hdi": None,
+    }
 
-                climate_score = climate_scores.get(country.name)
-                if climate_score is not None:
-                    climate_metric = db.query(Metric).filter(
-                        Metric.country_id == country.id,
-                        Metric.metric_type == "climate",
-                    ).order_by(Metric.year.desc()).first()
-                    if climate_metric is None:
-                        db.add(Metric(
-                            country_id=country.id,
-                            year=2025,
-                            metric_type="climate",
-                            value=climate_score,
-                            source=CLIMATE_SCORE_SOURCE,
-                        ))
-                        updated_climate += 1
-                    elif (
-                        climate_metric.value != climate_score
-                        or climate_metric.source != CLIMATE_SCORE_SOURCE
-                    ):
-                        climate_metric.value = climate_score
-                        climate_metric.source = CLIMATE_SCORE_SOURCE
-                        updated_climate += 1
+    for _, row in data_frame.iterrows():
+        country_name = str(row["Country"]).strip()
+        code = COUNTRY_CODES.get(country_name)
+        if not code:
+            raise ValueError(f"No ISO2 country code configured for {country_name!r}")
 
-                composite_metrics = {
-                    "hdi": get_hdi_value(country.name, hdi_values),
-                }
-                source_row = country_rows.get(country.name)
-                if source_row is not None:
-                    composite_metrics.update({
-                        "cost_of_living_plus_rent": source_row.get(
-                            "Cost of Living Plus Rent Index"
-                        ),
-                        "quality_of_life": calculate_quality_of_life(source_row),
-                    })
-                for metric_type, value in composite_metrics.items():
-                    if value is None or pd.isna(value):
-                        continue
-                    value = float(value)
-                    source = (
-                        QUALITY_OF_LIFE_SOURCE
-                        if metric_type == "quality_of_life"
-                        else HDI_SOURCE
-                        if metric_type == "hdi"
-                        else FINANCIAL_METRICS_SOURCE
-                    )
-                    metric = db.query(Metric).filter(
-                        Metric.country_id == country.id,
-                        Metric.year == 2025,
-                        Metric.metric_type == metric_type,
-                    ).first()
-                    if metric is None:
-                        metric = Metric(
-                            country_id=country.id,
-                            year=2025,
-                            metric_type=metric_type,
-                            value=value,
-                            source=source,
-                        )
-                        db.add(metric)
-                        updated_composite_metrics += 1
-                    elif metric.value != value or metric.source != source:
-                        metric.value = value
-                        metric.source = source
-                        updated_composite_metrics += 1
-
-            if (
-                updated_flags
-                or updated_reference
-                or updated_climate
-                or updated_composite_metrics
-            ):
-                db.commit()
-                print(
-                    f"Updated {updated_flags} flag URLs, "
-                    f"{updated_reference} reference fields, and "
-                    f"{updated_climate} climate scores, and "
-                    f"{updated_composite_metrics} composite metrics."
-                )
-
-            print(
-                f"Database already contains {existing_country_count} countries; "
-                "skipping initial data import."
-            )
-            return
-
-        for _, row in df.iterrows():
-            country_name = row['Country']
-            capital = capitals_dict.get(country_name, 'Unknown')
-            
-            # Extract coordinates from climate data or use defaults
-            # For now, using 0,0 - can be updated later
-            latitude = 0.0
-            longitude = 0.0
-            
-            # Country codes mapping (ISO 3166-1 alpha-2)
-            country_codes = {
-                'Switzerland': 'CH', 'Iceland': 'IS', 'Singapore': 'SG', 
-                'Hong Kong (China)': 'HK', 'Denmark': 'DK', 'Norway': 'NO',
-                'Luxembourg': 'LU', 'Finland': 'FI', 'Netherlands': 'NL',
-                'Sweden': 'SE', 'Germany': 'DE', 'Canada': 'CA',
-                'Australia': 'AU', 'Austria': 'AT', 'Belgium': 'BE',
-                'New Zealand': 'NZ', 'United States': 'US', 'Ireland': 'IE',
-                'United Kingdom': 'GB', 'Japan': 'JP', 'France': 'FR',
-                'Italy': 'IT', 'Spain': 'ES', 'South Korea': 'KR',
-                'Portugal': 'PT', 'Greece': 'GR', 'Czech Republic': 'CZ',
-                'Slovenia': 'SI', 'Estonia': 'EE', 'Israel': 'IL',
-                'Taiwan': 'TW', 'Poland': 'PL', 'Croatia': 'HR',
-                'Hungary': 'HU', 'Chile': 'CL', 'Latvia': 'LV',
-                'Lithuania': 'LT', 'Malta': 'MT', 'Romania': 'RO',
-                'Slovakia': 'SK', 'Bulgaria': 'BG', 'Serbia': 'RS',
-                'Bosnia And Herzegovina': 'BA', 'Uruguay': 'UY',
-                'Argentina': 'AR', 'Panama': 'PA', 'Costa Rica': 'CR',
-                'Turkey': 'TR', 'Russia': 'RU', 'China': 'CN',
-                'Thailand': 'TH', 'Malaysia': 'MY', 'Mexico': 'MX',
-                'Brazil': 'BR', 'Colombia': 'CO', 'Peru': 'PE',
-                'Ecuador': 'EC', 'Philippines': 'PH', 'Indonesia': 'ID',
-                'Vietnam': 'VN', 'India': 'IN', 'Sri Lanka': 'LK',
-                'Pakistan': 'PK', 'Bangladesh': 'BD', 'Nepal': 'NP',
-                'Egypt': 'EG', 'South Africa': 'ZA', 'Morocco': 'MA',
-                'Tunisia': 'TN', 'Algeria': 'DZ', 'Nigeria': 'NG',
-                'Kenya': 'KE', 'Ghana': 'GH', 'Senegal': 'SN',
-                'UAE': 'AE', 'United Arab Emirates': 'AE', 'Saudi Arabia': 'SA', 'Qatar': 'QA',
-                'Kuwait': 'KW', 'Bahrain': 'BH', 'Oman': 'OM',
-                'Jordan': 'JO', 'Lebanon': 'LB', 'Iran': 'IR',
-                'Iraq': 'IQ', 'Kazakhstan': 'KZ', 'Uzbekistan': 'UZ',
-                'Georgia': 'GE', 'Armenia': 'AM', 'Azerbaijan': 'AZ',
-                'Belarus': 'BY', 'Ukraine': 'UA', 'Moldova': 'MD',
-                'North Macedonia': 'MK', 'Albania': 'AL', 'Montenegro': 'ME',
-                'Cyprus': 'CY', 'Paraguay': 'PY', 'Bolivia': 'BO',
-                'Venezuela': 'VE', 'Guatemala': 'GT', 'Honduras': 'HN',
-                'Dominican Republic': 'DO', 'Jamaica': 'JM', 'Trinidad And Tobago': 'TT'
-            }
-            
-            code = country_codes.get(country_name, 'XX')
+        country = countries_by_name.get(country_name)
+        if country is None:
             reference = get_country_reference(
                 country_name,
                 code,
                 populations,
                 languages,
             )
-            
-            # Region mapping
-            regions = {
-                'Europe': ['Switzerland', 'Iceland', 'Luxembourg', 'Finland', 'Netherlands', 
-                          'Sweden', 'Germany', 'Austria', 'Belgium', 'Ireland', 'United Kingdom',
-                          'France', 'Italy', 'Spain', 'Portugal', 'Greece', 'Czech Republic',
-                          'Slovenia', 'Estonia', 'Poland', 'Croatia', 'Hungary', 'Latvia',
-                          'Lithuania', 'Malta', 'Romania', 'Slovakia', 'Bulgaria', 'Serbia',
-                          'Bosnia And Herzegovina', 'Russia', 'Turkey', 'Belarus', 'Ukraine',
-                          'Moldova', 'North Macedonia', 'Albania', 'Montenegro', 'Cyprus',
-                          'Georgia', 'Armenia', 'Azerbaijan', 'Kazakhstan'],
-                'Asia': ['Singapore', 'Japan', 'South Korea', 'Taiwan', 'China', 'Thailand',
-                        'Malaysia', 'Vietnam', 'India', 'Sri Lanka', 'Pakistan', 'Bangladesh',
-                        'Nepal', 'Indonesia', 'Philippines', 'UAE', 'Saudi Arabia', 'Qatar',
-                        'Kuwait', 'Bahrain', 'Oman', 'Jordan', 'Lebanon', 'Iran', 'Iraq',
-                        'Uzbekistan', 'Hong Kong (China)'],
-                'North America': ['United States', 'Canada', 'Mexico', 'Costa Rica', 'Panama',
-                                 'Guatemala', 'Honduras', 'Dominican Republic', 'Jamaica',
-                                 'Trinidad And Tobago'],
-                'South America': ['Argentina', 'Chile', 'Brazil', 'Colombia', 'Peru', 'Ecuador',
-                                 'Uruguay', 'Paraguay', 'Bolivia', 'Venezuela'],
-                'Africa': ['South Africa', 'Morocco', 'Tunisia', 'Algeria', 'Nigeria', 'Kenya',
-                          'Ghana', 'Senegal', 'Egypt'],
-                'Oceania': ['Australia', 'New Zealand']
-            }
-            
-            region = 'Unknown'
-            for reg, countries in regions.items():
-                if country_name in countries:
-                    region = reg
-                    break
-            
-            # Create country
             country = Country(
                 name=country_name,
                 code=code,
-                capital=capital,
-                region=region,
+                capital=capitals.get(country_name, "Unknown"),
+                region=_country_region(country_name),
                 flag_url=get_flag_url(code, country_name),
-                latitude=latitude,
-                longitude=longitude,
+                latitude=0.0,
+                longitude=0.0,
                 population=reference["population"],
                 languages=reference["languages"],
                 timezone=reference["timezone"],
             )
             db.add(country)
             db.flush()
-            
-            # Add metrics
-            metrics_mapping = {
-                **METRICS_MAPPING,
-                'quality_of_life': None,
-                'hdi': None,
-            }
-            
-            for metric_type, csv_column in metrics_mapping.items():
-                if metric_type == "quality_of_life":
-                    value = calculate_quality_of_life(row)
-                elif metric_type == "hdi":
-                    value = get_hdi_value(country_name, hdi_values)
-                elif csv_column and csv_column in row:
-                    value = row[csv_column]
-                    if metric_type == "climate":
-                        value = climate_scores.get(country_name, value)
-                else:
-                    continue
+            countries_by_name[country_name] = country
+            new_country_count += 1
 
-                if value is not None and pd.notna(value):
-                    source = (
-                        CLIMATE_SCORE_SOURCE
-                        if metric_type == "climate"
-                        else QUALITY_OF_LIFE_SOURCE
-                        if metric_type == "quality_of_life"
-                        else HDI_SOURCE
-                        if metric_type == "hdi"
-                        else "other"
-                        if metric_type in ("internet_speed", "visa_score", "climate_avg_temp")
-                        else FINANCIAL_METRICS_SOURCE
-                    )
-                    db.add(Metric(
-                        country_id=country.id,
-                        year=2025,
-                        metric_type=metric_type,
-                        value=float(value),
-                        source=source,
-                    ))
-            
-            print(f"Added {country_name} ({code})")
-        
+        metric_values = {}
+        for metric_type, csv_column in metric_mapping.items():
+            if metric_type == "quality_of_life":
+                value = calculate_quality_of_life(row)
+            elif metric_type == "hdi":
+                value = get_hdi_value(country_name, hdi_values)
+            elif csv_column is not None:
+                value = row.get(csv_column)
+            else:
+                continue
+
+            if value is not None and pd.notna(value):
+                metric_values[metric_type] = float(value)
+
+        for metric_type, value in metric_values.items():
+            key = (country.id, metric_type)
+            metric = metrics_by_key.get(key)
+            source = _metric_source(metric_type)
+            if metric is None:
+                metric = Metric(
+                    country_id=country.id,
+                    year=year,
+                    metric_type=metric_type,
+                    value=value,
+                    source=source,
+                )
+                db.add(metric)
+                metrics_by_key[key] = metric
+                changed_metric_count += 1
+            elif metric.value != value or metric.source != source:
+                metric.value = value
+                metric.source = source
+                changed_metric_count += 1
+
+    return len(countries_by_name), new_country_count, changed_metric_count
+
+
+def load_countries_data(year: int = ACTIVE_METRICS_YEAR):
+    """Import the selected merged metric year additively and idempotently."""
+    print(f"\nLoading country metrics for {year}...")
+    data_dir = Path(__file__).resolve().parent / "data"
+    data_path = data_dir / f"merged_all_features_{year}.csv"
+    data_frame = pd.read_csv(data_path)
+
+    required_columns = set(METRICS_MAPPING.values()) | {"Country"}
+    missing_columns = required_columns - set(data_frame.columns)
+    if missing_columns:
+        raise ValueError(
+            f"Merged {year} source is missing columns: {sorted(missing_columns)}"
+        )
+
+    capitals_frame = pd.read_csv(data_dir / "capitals.csv")
+    capitals = dict(zip(capitals_frame["Country"], capitals_frame["Capital"]))
+    populations, languages = load_reference_data(data_dir)
+    hdi_values = load_hdi_data(data_dir / "hdi.csv")
+
+    db = SessionLocal()
+    try:
+        country_count, new_country_count, changed_metric_count = import_metrics_for_year(
+            db,
+            year,
+            data_frame,
+            capitals,
+            populations,
+            languages,
+            hdi_values,
+        )
         db.commit()
-        print(f"\nSuccessfully loaded {len(df)} countries")
-        
-    except Exception as e:
+        print(
+            f"Imported {year} metrics for {country_count} countries; "
+            f"added {new_country_count} countries and inserted/updated "
+            f"{changed_metric_count} metric rows."
+        )
+    except Exception as error:
         db.rollback()
-        print(f"Error loading data: {e}")
+        print(f"Error importing {year} metrics: {error}")
         raise
     finally:
         db.close()

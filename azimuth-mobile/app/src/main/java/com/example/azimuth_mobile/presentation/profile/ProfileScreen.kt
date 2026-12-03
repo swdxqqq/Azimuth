@@ -1,15 +1,27 @@
 package com.example.azimuth_mobile.presentation.profile
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,16 +42,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.model.AppLanguage
 import com.example.azimuth_mobile.domain.model.AppTheme
+import com.example.azimuth_mobile.presentation.theme.ThemeTransitionDurationMillis
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 
@@ -50,7 +67,20 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
-    var settingDialog by remember { mutableStateOf<SettingDialog?>(null) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    val isDarkTheme = when (state.settings.theme) {
+        AppTheme.SYSTEM -> isSystemInDarkTheme()
+        AppTheme.LIGHT -> false
+        AppTheme.DARK -> true
+    }
+    val currentThemeLabel = when (state.settings.theme) {
+        AppTheme.SYSTEM -> stringResource(
+            R.string.theme_system_current,
+            stringResource(if (isDarkTheme) R.string.theme_dark else R.string.theme_light)
+        )
+        AppTheme.LIGHT -> stringResource(R.string.theme_light)
+        AppTheme.DARK -> stringResource(R.string.theme_dark)
+    }
 
     LaunchedEffect(state.hasLoggedOut) {
         if (state.hasLoggedOut) onLoggedOut()
@@ -136,17 +166,27 @@ fun ProfileScreen(
                 AppLanguage.ENGLISH -> stringResource(R.string.english)
                 AppLanguage.RUSSIAN -> stringResource(R.string.russian)
             },
-            onClick = { settingDialog = SettingDialog.LANGUAGE }
+            onClick = { showLanguageDialog = true },
+            trailingContent = {
+                LanguageBadge(
+                    code = when (state.settings.language) {
+                        AppLanguage.ENGLISH -> "EN"
+                        AppLanguage.RUSSIAN -> "RU"
+                    }
+                )
+            }
         )
         Spacer(Modifier.height(10.dp))
-        ProfileSettingRow(
+        ProfileThemeRow(
             title = stringResource(R.string.theme),
-            value = when (state.settings.theme) {
-                AppTheme.SYSTEM -> stringResource(R.string.theme_system)
-                AppTheme.LIGHT -> stringResource(R.string.theme_light)
-                AppTheme.DARK -> stringResource(R.string.theme_dark)
-            },
-            onClick = { settingDialog = SettingDialog.THEME }
+            value = currentThemeLabel,
+            isDark = isDarkTheme,
+            stateDescription = stringResource(
+                if (isDarkTheme) R.string.theme_dark else R.string.theme_light
+            ),
+            onToggle = {
+                viewModel.setTheme(if (isDarkTheme) AppTheme.LIGHT else AppTheme.DARK)
+            }
         )
 
         Spacer(Modifier.weight(1f))
@@ -192,60 +232,53 @@ fun ProfileScreen(
         }
         Spacer(Modifier.height(16.dp))
     }
-    settingDialog?.let { dialog ->
-        val isLanguageDialog = dialog == SettingDialog.LANGUAGE
+    if (showLanguageDialog) {
         AlertDialog(
-            onDismissRequest = { settingDialog = null },
+            onDismissRequest = { showLanguageDialog = false },
+            shape = RoundedCornerShape(26.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             title = {
-                Text(
-                    if (isLanguageDialog) stringResource(R.string.language)
-                    else stringResource(R.string.theme)
-                )
+                Column {
+                    Text(
+                        text = stringResource(R.string.language),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontFamily = nunitoFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.choose_language),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = nunitoSansFamily,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Normal
+                    )
+                }
             },
             text = {
-                Column {
-                    if (isLanguageDialog) {
-                        SettingOption(
-                            stringResource(R.string.english),
-                            selected = state.settings.language == AppLanguage.ENGLISH
-                        ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LanguageOption(
+                        code = "EN",
+                        label = stringResource(R.string.english),
+                        selected = state.settings.language == AppLanguage.ENGLISH,
+                        onClick = {
                             viewModel.setLanguage(AppLanguage.ENGLISH)
-                            settingDialog = null
+                            showLanguageDialog = false
                         }
-                        SettingOption(
-                            stringResource(R.string.russian),
-                            selected = state.settings.language == AppLanguage.RUSSIAN
-                        ) {
+                    )
+                    LanguageOption(
+                        code = "RU",
+                        label = stringResource(R.string.russian),
+                        selected = state.settings.language == AppLanguage.RUSSIAN,
+                        onClick = {
                             viewModel.setLanguage(AppLanguage.RUSSIAN)
-                            settingDialog = null
+                            showLanguageDialog = false
                         }
-                    } else {
-                        SettingOption(
-                            stringResource(R.string.theme_system),
-                            selected = state.settings.theme == AppTheme.SYSTEM
-                        ) {
-                            viewModel.setTheme(AppTheme.SYSTEM)
-                            settingDialog = null
-                        }
-                        SettingOption(
-                            stringResource(R.string.theme_light),
-                            selected = state.settings.theme == AppTheme.LIGHT
-                        ) {
-                            viewModel.setTheme(AppTheme.LIGHT)
-                            settingDialog = null
-                        }
-                        SettingOption(
-                            stringResource(R.string.theme_dark),
-                            selected = state.settings.theme == AppTheme.DARK
-                        ) {
-                            viewModel.setTheme(AppTheme.DARK)
-                            settingDialog = null
-                        }
-                    }
+                    )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { settingDialog = null }) {
+                TextButton(onClick = { showLanguageDialog = false }) {
                     Text(stringResource(R.string.close))
                 }
             }
@@ -254,7 +287,12 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun ProfileSettingRow(title: String, value: String, onClick: () -> Unit) {
+private fun ProfileSettingRow(
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+    trailingContent: @Composable () -> Unit = {}
+) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -267,7 +305,7 @@ private fun ProfileSettingRow(title: String, value: String, onClick: () -> Unit)
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -282,27 +320,207 @@ private fun ProfileSettingRow(title: String, value: String, onClick: () -> Unit)
                     fontSize = 12.sp
                 )
             }
+            Spacer(Modifier.width(12.dp))
+            trailingContent()
         }
     }
 }
 
 @Composable
-private fun SettingOption(
-    label: String,
-    selected: Boolean = false,
-    onClick: () -> Unit
+private fun ProfileThemeRow(
+    title: String,
+    value: String,
+    isDark: Boolean,
+    stateDescription: String,
+    onToggle: () -> Unit
 ) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontFamily = nunitoSansFamily,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = value,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = nunitoSansFamily,
+                    fontSize = 12.sp
+                )
+            }
+            ThemeToggle(
+                isDark = isDark,
+                stateDescription = stateDescription,
+                onToggle = onToggle
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageBadge(code: String) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    ) {
         Text(
-            text = if (selected) "✓  $label" else label,
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.onSurface,
-            fontFamily = nunitoSansFamily
+            text = code,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            color = MaterialTheme.colorScheme.primary,
+            fontFamily = nunitoFamily,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
         )
     }
 }
 
-private enum class SettingDialog {
-    LANGUAGE,
-    THEME
+@Composable
+private fun LanguageOption(
+    code: String,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick
+            ),
+        shape = shape,
+        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        else MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    width = 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                    else MaterialTheme.colorScheme.outlineVariant,
+                    shape = shape
+                )
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier.size(42.dp),
+                shape = CircleShape,
+                color = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = code,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = nunitoFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Text(
+                text = label,
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontFamily = nunitoSansFamily,
+                fontSize = 15.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            )
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .border(
+                        width = 1.5.dp,
+                        color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outline,
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeToggle(
+    isDark: Boolean,
+    stateDescription: String,
+    onToggle: () -> Unit
+) {
+    val thumbOffset by animateDpAsState(
+        targetValue = if (isDark) 36.dp else 4.dp,
+        animationSpec = tween(
+            durationMillis = ThemeTransitionDurationMillis,
+            easing = FastOutSlowInEasing
+        ),
+        label = "theme-toggle-thumb"
+    )
+    Box(
+        modifier = Modifier
+            .width(72.dp)
+            .height(40.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .toggleable(
+                value = isDark,
+                role = Role.Switch,
+                onValueChange = { onToggle() }
+            )
+            .semantics { this.stateDescription = stateDescription }
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = thumbOffset)
+                .size(32.dp)
+                .background(MaterialTheme.colorScheme.primary, CircleShape)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 11.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_sun),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.onPrimary
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_moon),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = if (isDark) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }

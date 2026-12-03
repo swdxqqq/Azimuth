@@ -1,6 +1,7 @@
 package com.example.azimuth_mobile.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "countries")
@@ -25,5 +26,6 @@ data class CountryEntity(
     val visaScore: Int? = null,
     val internetSpeed: Double? = null,
     val costOfLivingPlusRent: Double? = null,
-    val hdi: Double? = null
+    val hdi: Double? = null,
+    @ColumnInfo(defaultValue = "2025") val metricsYear: Int? = 2025
 )

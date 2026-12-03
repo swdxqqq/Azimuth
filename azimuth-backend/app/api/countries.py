@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import Optional
 from app.database import get_db
+from app.constants import ACTIVE_METRICS_YEAR
 from app.models.country import Country, Metric
 from app.models.metrics import EconomicIndicator, NewsArticle
 from app.schemas.country import CountryListResponse, CountryDetailResponse, CountryListItem
@@ -33,16 +34,22 @@ def get_countries(
             query = query.order_by(Country.name.asc())
     
     countries = query.offset((page - 1) * limit).limit(limit).all()
-    metric_ranks = get_global_metric_ranks(db)
+    metric_ranks = get_global_metric_ranks(db, year=ACTIVE_METRICS_YEAR)
+    country_ids = [country.id for country in countries]
+    metrics_by_country = {}
+    if country_ids:
+        metric_rows = db.query(Metric).filter(
+            Metric.country_id.in_(country_ids),
+            Metric.year == ACTIVE_METRICS_YEAR,
+        ).all()
+        for metric in metric_rows:
+            metrics_by_country.setdefault(metric.country_id, {})[
+                metric.metric_type
+            ] = metric.value
     
     result = []
     for country in countries:
-        latest_metrics = db.query(Metric).filter(
-            Metric.country_id == country.id,
-            Metric.year == db.query(Metric.year).filter(Metric.country_id == country.id).order_by(Metric.year.desc()).first()[0]
-        ).all()
-        
-        metrics_dict = {m.metric_type: m.value for m in latest_metrics}
+        metrics_dict = metrics_by_country.get(country.id, {})
         add_country_rank_metadata(metrics_dict, country.id, metric_ranks)
         
         result.append(CountryListItem(
@@ -52,7 +59,8 @@ def get_countries(
             capital=country.capital,
             region=country.region,
             flag_url=country.flag_url,
-            metrics=metrics_dict
+            metrics=metrics_dict,
+            metrics_year=ACTIVE_METRICS_YEAR if metrics_dict else None,
         ))
     
     return CountryListResponse(
@@ -72,16 +80,16 @@ def get_country(country_id: int, db: Session = Depends(get_db)):
             detail="Country not found"
         )
     
-    latest_year = db.query(Metric.year).filter(Metric.country_id == country_id).order_by(Metric.year.desc()).first()
-    if latest_year:
-        latest_metrics = db.query(Metric).filter(
-            Metric.country_id == country_id,
-            Metric.year == latest_year[0]
-        ).all()
-        metrics_dict = {m.metric_type: m.value for m in latest_metrics}
-    else:
-        metrics_dict = {}
-    add_country_rank_metadata(metrics_dict, country_id, get_global_metric_ranks(db))
+    metric_rows = db.query(Metric).filter(
+        Metric.country_id == country_id,
+        Metric.year == ACTIVE_METRICS_YEAR,
+    ).all()
+    metrics_dict = {metric.metric_type: metric.value for metric in metric_rows}
+    add_country_rank_metadata(
+        metrics_dict,
+        country_id,
+        get_global_metric_ranks(db, year=ACTIVE_METRICS_YEAR),
+    )
     
     econ_indicators = db.query(EconomicIndicator).filter(
         EconomicIndicator.country_id == country_id
@@ -124,6 +132,7 @@ def get_country(country_id: int, db: Session = Depends(get_db)):
         languages=country.languages,
         timezone=country.timezone,
         metrics=metrics_dict,
+        metrics_year=ACTIVE_METRICS_YEAR if metric_rows else None,
         economic_indicators=econ_dict,
         news=news_list
     )
