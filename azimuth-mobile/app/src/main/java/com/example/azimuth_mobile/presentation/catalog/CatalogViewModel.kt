@@ -137,6 +137,14 @@ class CatalogViewModel @Inject constructor(
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: HttpException) {
+                if (generation == favoriteSessionGeneration &&
+                    error.code() != 401 && error.code() != 403
+                ) {
+                    _uiState.update {
+                        it.copy(favoriteActionError = R.string.favorite_action_error)
+                    }
+                }
             } catch (_: Exception) {
                 if (generation == favoriteSessionGeneration) {
                     _uiState.update {

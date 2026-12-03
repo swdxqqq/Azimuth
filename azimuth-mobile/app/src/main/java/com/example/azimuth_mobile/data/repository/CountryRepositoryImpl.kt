@@ -24,7 +24,12 @@ class CountryRepositoryImpl @Inject constructor(
     ): PagedResult<CountryListItem> {
         return try {
             val response = api.getCountries(page, limit, region)
-            countryDao.insertAll(response.countries.map { it.toEntity() })
+            try {
+                countryDao.insertAll(response.countries.map { it.toEntity() })
+            } catch (_: Exception) {
+                // The API response is still usable when an old local cache
+                // cannot be updated on this device.
+            }
 
             PagedResult(
                 items = response.countries.map { it.toDomain() },

@@ -16,6 +16,7 @@ import com.example.azimuth_mobile.domain.model.UserPreferences
 import com.example.azimuth_mobile.domain.repository.UserRepository
 import java.io.IOException
 import javax.inject.Inject
+import retrofit2.HttpException
 
 class UserRepositoryImpl @Inject constructor(
     private val api: AzimuthApi,
@@ -36,8 +37,13 @@ class UserRepositoryImpl @Inject constructor(
                     addedAt = favorite.addedAt
                 )
             }
-            favoriteDao.deleteAll()
-            favoriteDao.insertAll(favorites)
+            try {
+                favoriteDao.deleteAll()
+                favoriteDao.insertAll(favorites)
+            } catch (_: Exception) {
+                // The server response remains authoritative when an old local
+                // cache cannot be refreshed on this device.
+            }
 
             PagedResult(
                 items = response.favorites.map { it.toDomain() },
@@ -57,26 +63,46 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addFavorite(countryId: Int) {
-        val response = api.addFavorite(countryId)
-        val country = countryDao.getById(countryId)
-        val addedAt = response.addedAt
-        if (country != null && addedAt != null) {
-            favoriteDao.insert(
-                FavoriteEntity(
-                    countryId = country.id,
-                    name = country.name,
-                    code = country.code,
-                    capital = country.capital,
-                    flagUrl = country.flagUrl,
-                    addedAt = addedAt
+        val response = try {
+            api.addFavorite(countryId)
+        } catch (error: HttpException) {
+            // The backend treats an already existing favorite as a conflict.
+            // Make the client operation idempotent so a repeated tap or a
+            // stale local state does not surface as a sync failure.
+            if (error.code() == 409) {
+                null
+            } else {
+                throw error
+            }
+        }
+        try {
+            val country = countryDao.getById(countryId)
+            val addedAt = response?.addedAt ?: System.currentTimeMillis().toString()
+            if (country != null) {
+                favoriteDao.insert(
+                    FavoriteEntity(
+                        countryId = country.id,
+                        name = country.name,
+                        code = country.code,
+                        capital = country.capital,
+                        flagUrl = country.flagUrl,
+                        addedAt = addedAt
+                    )
                 )
-            )
+            }
+        } catch (_: Exception) {
+            // The favorite was already added remotely; local cache sync is
+            // retried by the next favorites load.
         }
     }
 
     override suspend fun removeFavorite(countryId: Int) {
         api.removeFavorite(countryId)
-        favoriteDao.deleteByCountryId(countryId)
+        try {
+            favoriteDao.deleteByCountryId(countryId)
+        } catch (_: Exception) {
+            // The remote deletion succeeded; a stale local cache is harmless.
+        }
     }
 
     override suspend fun getPreferences(): UserPreferences {

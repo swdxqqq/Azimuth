@@ -30,10 +30,19 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     private suspend fun persistSession(token: AuthToken, email: String): AuthToken {
-        if (authTokenStore.getUserId() != token.userId) {
-            favoriteDao.deleteAll()
+        val previousUserId = try {
+            authTokenStore.getUserId()
+        } catch (_: Exception) {
+            null
         }
         authTokenStore.save(token, email)
+        try {
+            if (previousUserId != null && previousUserId != token.userId) {
+                favoriteDao.deleteAll()
+            }
+        } catch (_: Exception) {
+            // A stale local favorites cache must not invalidate a successful login.
+        }
         return token
     }
 }

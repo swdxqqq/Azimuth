@@ -114,9 +114,10 @@ def add_favorite(
     ).first()
     
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Country already in favorites"
+        return FavoriteResponse(
+            message="Country already in favorites",
+            country_id=country_id,
+            added_at=existing.created_at
         )
     
     favorite = FavoriteCountry(

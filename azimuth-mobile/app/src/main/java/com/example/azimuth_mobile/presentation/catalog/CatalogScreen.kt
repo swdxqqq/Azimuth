@@ -566,7 +566,7 @@ private fun CatalogFailureState(
                     painter = painterResource(id = R.drawable.ic_retry),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(

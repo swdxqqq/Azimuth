@@ -34,8 +34,10 @@ class AuthTokenStore @Inject constructor(
             clear()
             return null
         }
-        val tokenType = preferences[TOKEN_TYPE].orEmpty().ifBlank { "Bearer" }
-        return "$tokenType $accessToken"
+        // The backend uses HTTP Bearer authentication. Normalize the value from
+        // the response so a malformed or differently cased token_type cannot
+        // make an otherwise valid token unusable on follow-up requests.
+        return "Bearer $accessToken"
     }
 
     suspend fun hasValidSession(): Boolean {

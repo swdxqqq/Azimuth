@@ -32,6 +32,7 @@ class AuthViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState = _uiState.asStateFlow()
+    private var isSubmitting = false
 
     fun onEmailChanged(email: String) {
         _uiState.update { it.copy(email = email, error = null) }
@@ -47,7 +48,7 @@ class AuthViewModel @Inject constructor(
 
     fun submit() {
         val form = _uiState.value
-        if (form.isLoading) return
+        if (form.isLoading || isSubmitting) return
 
         val email = form.email.trim()
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
@@ -63,6 +64,7 @@ class AuthViewModel @Inject constructor(
             return
         }
 
+        isSubmitting = true
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
@@ -90,6 +92,8 @@ class AuthViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(isLoading = false, error = R.string.auth_request_failed)
                 }
+            } finally {
+                isSubmitting = false
             }
         }
     }
