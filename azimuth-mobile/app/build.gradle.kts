@@ -81,4 +81,5 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
+    implementation(libs.maplibre.android)
 }

@@ -58,6 +58,7 @@ import com.example.azimuth_mobile.domain.model.CountryMetrics
 import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
 import com.example.azimuth_mobile.domain.model.EconomicIndicatorDetail
 import com.example.azimuth_mobile.domain.model.NewsArticle
+import com.example.azimuth_mobile.presentation.detail.map.CountryMap
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 import java.text.NumberFormat
@@ -197,6 +198,12 @@ private fun CountryDetailContent(
                 isFavorite = isFavorite,
                 onFavoriteClick = onFavoriteClick,
                 onCompareClick = onCompareClick
+            )
+        }
+        item {
+            CountryMap(
+                countryName = details.country.name,
+                countryCode = details.country.code
             )
         }
         details.metricsYear?.let { metricsYear ->
@@ -744,8 +751,8 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
     val selectedPoint = points.firstOrNull { it.year == selectedYear } ?: points.last()
     val series = listOf(
         EconomicSeries(R.string.gdp_per_capita_usd, MaterialTheme.colorScheme.primary) { it.gdpPerCapita },
-        EconomicSeries(R.string.inflation_percent, Color(0xFF85966D)) { it.inflation },
-        EconomicSeries(R.string.unemployment_percent, Color(0xFFB96F63)) { it.unemployment }
+        EconomicSeries(R.string.inflation_percent, Color(0xFF526477)) { it.inflation },
+        EconomicSeries(R.string.unemployment_percent, Color(0xFF9A5B50)) { it.unemployment }
     )
     val guideColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
 
@@ -824,13 +831,13 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
                                 color = metric.color,
                                 start = start,
                                 end = end,
-                                strokeWidth = 3.dp.toPx(),
+                                strokeWidth = 1.75.dp.toPx(),
                                 cap = StrokeCap.Round
                             )
                         }
                     }
                     coordinates.filterNotNull().forEach { point ->
-                        drawCircle(color = metric.color, radius = 4.dp.toPx(), center = point)
+                        drawCircle(color = metric.color, radius = 2.75.dp.toPx(), center = point)
                     }
                 }
             }
