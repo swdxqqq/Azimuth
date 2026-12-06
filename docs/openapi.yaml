@@ -117,6 +117,34 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /countries/similarity:
+    post:
+      tags:
+        - Countries
+      summary: Найти страны с похожим профилем показателей
+      description: >
+        Возвращает до пяти стран с наиболее близкими объективными профилями.
+        Похожесть не является оценкой пригодности страны для переезда.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountrySimilarityRequest'
+      responses:
+        '200':
+          description: Похожие страны и объяснение различий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountrySimilarityResponse'
+        '404':
+          description: Страна с указанным ISO2-кодом не найдена
+        '422':
+          description: Код, лимит или данные страны некорректны
+        '503':
+          description: Данные для поиска похожих стран временно недоступны
+
   /countries/{id}:
     get:
       tags:
@@ -954,6 +982,117 @@ components:
         - capital
         - region
         - flag_url
+
+    CountrySimilarityRequest:
+      type: object
+      properties:
+        reference_country_code:
+          type: string
+          minLength: 2
+          maxLength: 2
+          pattern: '^[A-Z]{2}$'
+          description: ISO 3166-1 alpha-2 код исходной страны
+        limit:
+          type: integer
+          default: 5
+          minimum: 3
+          maximum: 5
+      required:
+        - reference_country_code
+
+    SimilarityCountryIdentity:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        code:
+          type: string
+        region:
+          type: string
+        flag_url:
+          type: string
+      required:
+        - id
+        - name
+        - code
+        - region
+        - flag_url
+
+    SimilarityFeatureComparison:
+      type: object
+      properties:
+        metric_key:
+          type: string
+        group:
+          type: string
+        reference_value:
+          type: number
+        candidate_value:
+          type: number
+        normalized_difference:
+          type: number
+          minimum: 0
+          maximum: 1
+      required:
+        - metric_key
+        - group
+        - reference_value
+        - candidate_value
+        - normalized_difference
+
+    SimilarCountryResult:
+      type: object
+      properties:
+        country:
+          $ref: '#/components/schemas/SimilarityCountryIdentity'
+        similarity_score:
+          type: number
+          minimum: 0
+          maximum: 100
+        distance:
+          type: number
+          minimum: 0
+          maximum: 1
+        group_distances:
+          type: object
+          additionalProperties:
+            type: number
+        closest_features:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimilarityFeatureComparison'
+        largest_differences:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimilarityFeatureComparison'
+      required:
+        - country
+        - similarity_score
+        - distance
+        - group_distances
+        - closest_features
+        - largest_differences
+
+    CountrySimilarityResponse:
+      type: object
+      properties:
+        reference_country:
+          $ref: '#/components/schemas/SimilarityCountryIdentity'
+        metrics_year:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimilarCountryResult'
+        disclaimer:
+          type: string
+      required:
+        - reference_country
+        - metrics_year
+        - results
+        - disclaimer
 
     CountryMetrics:
       type: object

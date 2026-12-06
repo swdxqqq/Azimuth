@@ -6,9 +6,23 @@ from app.constants import ACTIVE_METRICS_YEAR
 from app.models.country import Country, Metric
 from app.models.metrics import EconomicIndicator, NewsArticle
 from app.schemas.country import CountryListResponse, CountryDetailResponse, CountryListItem
+from app.schemas.similarity import CountrySimilarityResponse, SimilaritySearchRequest
 from app.services.metric_ranking import add_country_rank_metadata, get_global_metric_ranks
+from app.services.similarity import find_similar_countries
 
 router = APIRouter(prefix="/countries", tags=["Countries"])
+
+
+@router.post("/similarity", response_model=CountrySimilarityResponse)
+def get_similar_countries(
+    request: SimilaritySearchRequest,
+    db: Session = Depends(get_db),
+):
+    return find_similar_countries(
+        db=db,
+        reference_country_code=request.reference_country_code,
+        limit=request.limit,
+    )
 
 
 @router.get("", response_model=CountryListResponse)
