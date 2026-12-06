@@ -179,7 +179,11 @@ private fun CatalogHeader(
                 .padding(end = 8.dp),
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
-            fontSize = 26.sp,
+            fontSize = if (title == stringResource(R.string.find_your_country)) {
+                if (Locale.getDefault().language == "ru") 22.sp else 26.sp
+            } else {
+                26.sp
+            },
             fontWeight = FontWeight.ExtraBold,
             lineHeight = 29.sp,
             maxLines = 1,

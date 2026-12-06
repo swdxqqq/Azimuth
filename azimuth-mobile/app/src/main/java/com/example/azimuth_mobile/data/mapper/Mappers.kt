@@ -17,6 +17,9 @@ import com.example.azimuth_mobile.data.remote.dto.FavoriteFolderDto
 import com.example.azimuth_mobile.data.remote.dto.NewsArticleDto
 import com.example.azimuth_mobile.data.remote.dto.PreferenceDto
 import com.example.azimuth_mobile.data.remote.dto.RecommendationDto
+import com.example.azimuth_mobile.data.remote.dto.RecommendationCriterionExplanationDto
+import com.example.azimuth_mobile.data.remote.dto.RecommendationExplanationDto
+import com.example.azimuth_mobile.data.remote.dto.RecommendationTemperatureExplanationDto
 import com.example.azimuth_mobile.data.remote.dto.TemperaturePreferenceDto
 import com.example.azimuth_mobile.data.remote.dto.UserPreferencesResponseDto
 import com.example.azimuth_mobile.domain.model.AuthToken
@@ -33,6 +36,9 @@ import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.domain.model.NewsArticle
 import com.example.azimuth_mobile.domain.model.Preference
 import com.example.azimuth_mobile.domain.model.Recommendation
+import com.example.azimuth_mobile.domain.model.RecommendationCriterionExplanation
+import com.example.azimuth_mobile.domain.model.RecommendationExplanation
+import com.example.azimuth_mobile.domain.model.RecommendationTemperatureExplanation
 import com.example.azimuth_mobile.domain.model.TemperaturePreference
 import com.example.azimuth_mobile.domain.model.UserPreferences
 
@@ -252,8 +258,35 @@ fun RecommendationDto.toDomain(): Recommendation = Recommendation(
     name = name,
     score = score,
     breakdown = breakdown,
-    confidence = confidence
+    confidence = confidence,
+    explanation = explanation?.toDomain()
 )
+
+private fun RecommendationExplanationDto.toDomain(): RecommendationExplanation =
+    RecommendationExplanation(
+        criteria = criteria.map { it.toDomain() },
+        temperature = temperature?.toDomain(),
+        summary = summary
+    )
+
+private fun RecommendationCriterionExplanationDto.toDomain(): RecommendationCriterionExplanation =
+    RecommendationCriterionExplanation(
+        metricKey = metricKey,
+        group = group,
+        rawValue = rawValue,
+        normalizedScore = normalizedScore,
+        priority = priority,
+        weight = weight,
+        direction = direction,
+        weightedLogContribution = weightedLogContribution
+    )
+
+private fun RecommendationTemperatureExplanationDto.toDomain(): RecommendationTemperatureExplanation =
+    RecommendationTemperatureExplanation(
+        target = target,
+        fit = fit,
+        weight = weight
+    )
 
 // Preference
 fun Preference.toDto(): PreferenceDto = PreferenceDto(

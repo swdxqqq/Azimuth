@@ -7,6 +7,7 @@ import com.example.azimuth_mobile.domain.model.CountryListItem
 import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.domain.model.Preference
 import com.example.azimuth_mobile.domain.model.TemperaturePreference
+import com.example.azimuth_mobile.domain.model.RecommendationExplanation
 import com.example.azimuth_mobile.domain.usecase.GetCountriesUseCase
 import com.example.azimuth_mobile.domain.usecase.GetFavoritesUseCase
 import com.example.azimuth_mobile.domain.usecase.GetRecommendationsUseCase
@@ -39,7 +40,8 @@ enum class CatalogError {
 data class RecommendedCountry(
     val item: CountryListItem,
     val rank: Int,
-    val score: Double
+    val score: Double,
+    val explanation: RecommendationExplanation?
 )
 
 data class CatalogUiState(
@@ -485,7 +487,8 @@ class CatalogViewModel @Inject constructor(
                         RecommendedCountry(
                             item = item,
                             rank = index + 1,
-                            score = recommendation.score
+                            score = recommendation.score,
+                            explanation = recommendation.explanation
                         )
                     }
                 }

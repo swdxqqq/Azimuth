@@ -30,5 +30,29 @@ data class RecommendationDto(
     val name: String,
     val score: Double,
     val breakdown: Map<String, Double>,
-    val confidence: Double?
+    val confidence: Double?,
+    val explanation: RecommendationExplanationDto? = null
+)
+
+data class RecommendationExplanationDto(
+    val criteria: List<RecommendationCriterionExplanationDto>,
+    val temperature: RecommendationTemperatureExplanationDto?,
+    val summary: String
+)
+
+data class RecommendationCriterionExplanationDto(
+    @SerializedName("metric_key") val metricKey: String,
+    val group: String,
+    @SerializedName("raw_value") val rawValue: Double,
+    @SerializedName("normalized_score") val normalizedScore: Double,
+    val priority: Int,
+    val weight: Double,
+    val direction: String,
+    @SerializedName("weighted_log_contribution") val weightedLogContribution: Double
+)
+
+data class RecommendationTemperatureExplanationDto(
+    val target: Double,
+    val fit: Double,
+    val weight: Double
 )
