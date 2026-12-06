@@ -3,7 +3,9 @@ package com.example.azimuth_mobile.presentation.catalog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -64,6 +67,7 @@ fun CatalogScreen(
     onQueryChanged: (String) -> Unit,
     onRegionSelected: (String) -> Unit,
     onFavoriteClicked: (Int) -> Unit,
+    onFavoriteLongClicked: (Int) -> Unit,
     onCountryClicked: (Int) -> Unit,
     onRetry: () -> Unit,
     onFilterClick: () -> Unit,
@@ -82,6 +86,7 @@ fun CatalogScreen(
             onQueryChanged = onQueryChanged,
             onRegionSelected = onRegionSelected,
             onFavoriteClicked = onFavoriteClicked,
+            onFavoriteLongClicked = onFavoriteLongClicked,
             onCountryClicked = onCountryClicked,
             onFilterClick = onFilterClick,
             onAccountClick = onAccountClick
@@ -95,6 +100,7 @@ private fun CatalogContent(
     onQueryChanged: (String) -> Unit,
     onRegionSelected: (String) -> Unit,
     onFavoriteClicked: (Int) -> Unit,
+    onFavoriteLongClicked: (Int) -> Unit,
     onCountryClicked: (Int) -> Unit,
     onFilterClick: () -> Unit,
     onAccountClick: () -> Unit
@@ -132,6 +138,7 @@ private fun CatalogContent(
                             item = item,
                             isFavorite = item.country.id in state.favoriteIds,
                             onFavoriteClick = { onFavoriteClicked(item.country.id) },
+                            onFavoriteLongClick = { onFavoriteLongClicked(item.country.id) },
                             onCountryClick = { onCountryClicked(item.country.id) }
                         )
                     }
@@ -176,6 +183,7 @@ private fun CatalogHeader(
             Box(
                 modifier = Modifier
                     .size(44.dp)
+                    .shadow(4.dp, RoundedCornerShape(12.dp))
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surface)
                     .clickable(role = Role.Button, onClick = onFilterClick),
@@ -299,11 +307,13 @@ private fun RegionChips(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CountryCard(
     item: CountryListItem,
     isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
+    onFavoriteLongClick: (() -> Unit)? = null,
     onCountryClick: (() -> Unit)? = null,
     recommendationRank: Int? = null,
     recommendationScore: Double? = null,
@@ -430,7 +440,11 @@ fun CountryCard(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onFavoriteClick),
+                .combinedClickable(
+                    role = Role.Button,
+                    onClick = onFavoriteClick,
+                    onLongClick = onFavoriteLongClick
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -617,11 +631,20 @@ private fun CatalogLoadingState() {
                 color = placeholder,
                 shape = RoundedCornerShape(8.dp)
             )
-            SkeletonBlock(
-                modifier = Modifier.size(44.dp),
-                color = placeholder,
-                shape = RoundedCornerShape(12.dp)
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SkeletonBlock(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .shadow(4.dp, RoundedCornerShape(12.dp)),
+                    color = placeholder,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                SkeletonBlock(
+                    modifier = Modifier.size(44.dp),
+                    color = placeholder,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
         }
         Spacer(Modifier.height(20.dp))
         SkeletonBlock(

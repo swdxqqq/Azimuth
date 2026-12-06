@@ -40,7 +40,8 @@ fun RecommendationsScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onCountryClick: (Int) -> Unit,
-    onFavoriteClick: (Int) -> Unit
+    onFavoriteClick: (Int) -> Unit,
+    onFavoriteLongClick: (Int) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -113,6 +114,9 @@ fun RecommendationsScreen(
                             item = recommendation.item,
                             isFavorite = recommendation.item.country.id in state.favoriteIds,
                             onFavoriteClick = { onFavoriteClick(recommendation.item.country.id) },
+                            onFavoriteLongClick = {
+                                onFavoriteLongClick(recommendation.item.country.id)
+                            },
                             onCountryClick = { onCountryClick(recommendation.item.country.id) },
                             recommendationRank = recommendation.rank,
                             recommendationScore = recommendation.score

@@ -2,6 +2,8 @@ package com.example.azimuth_mobile.data.mapper
 
 import com.example.azimuth_mobile.data.local.entity.CountryEntity
 import com.example.azimuth_mobile.data.local.entity.FavoriteEntity
+import com.example.azimuth_mobile.data.local.entity.FavoriteFolderCountryEntity
+import com.example.azimuth_mobile.data.local.entity.FavoriteFolderEntity
 import com.example.azimuth_mobile.data.remote.BackendConfig
 import com.example.azimuth_mobile.data.remote.dto.AuthResponseDto
 import com.example.azimuth_mobile.data.remote.dto.CountryCurrencyRateResponseDto
@@ -11,6 +13,7 @@ import com.example.azimuth_mobile.data.remote.dto.CountryMetricsDto
 import com.example.azimuth_mobile.data.remote.dto.EconomyHistoryPointDto
 import com.example.azimuth_mobile.data.remote.dto.EconomyResponseDto
 import com.example.azimuth_mobile.data.remote.dto.FavoriteCountryDto
+import com.example.azimuth_mobile.data.remote.dto.FavoriteFolderDto
 import com.example.azimuth_mobile.data.remote.dto.NewsArticleDto
 import com.example.azimuth_mobile.data.remote.dto.PreferenceDto
 import com.example.azimuth_mobile.data.remote.dto.RecommendationDto
@@ -26,6 +29,7 @@ import com.example.azimuth_mobile.domain.model.CountryMetrics
 import com.example.azimuth_mobile.domain.model.EconomicIndicatorDetail
 import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
 import com.example.azimuth_mobile.domain.model.FavoriteCountry
+import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.domain.model.NewsArticle
 import com.example.azimuth_mobile.domain.model.Preference
 import com.example.azimuth_mobile.domain.model.Recommendation
@@ -184,7 +188,8 @@ fun FavoriteCountryDto.toDomain(): FavoriteCountry = FavoriteCountry(
     code = code,
     capital = capital,
     flagUrl = BackendConfig.resolveAssetUrl(flagUrl).orEmpty(),
-    addedAt = addedAt
+    addedAt = addedAt,
+    region = region
 )
 
 fun FavoriteEntity.toDomain(): FavoriteCountry = FavoriteCountry(
@@ -195,6 +200,51 @@ fun FavoriteEntity.toDomain(): FavoriteCountry = FavoriteCountry(
     flagUrl = BackendConfig.resolveAssetUrl(flagUrl).orEmpty(),
     addedAt = addedAt
 )
+
+fun FavoriteFolderDto.toDomain(): FavoriteFolder = FavoriteFolder(
+    id = id,
+    name = name,
+    countries = countries.map { it.toDomain() },
+    createdAt = createdAt.orEmpty()
+)
+
+fun FavoriteFolderDto.toFolderEntity(): FavoriteFolderEntity = FavoriteFolderEntity(
+    id = id,
+    name = name,
+    createdAt = createdAt.orEmpty()
+)
+
+fun FavoriteFolderDto.toCountryEntities(): List<FavoriteFolderCountryEntity> =
+    countries.map { country ->
+        FavoriteFolderCountryEntity(
+            folderId = id,
+            countryId = country.id,
+            name = country.name,
+            code = country.code,
+            capital = country.capital,
+            region = country.region,
+            flagUrl = country.flagUrl,
+            addedAt = country.addedAt
+        )
+    }
+
+fun FavoriteFolderEntity.toDomain(countries: List<FavoriteFolderCountryEntity>): FavoriteFolder =
+    FavoriteFolder(
+        id = id,
+        name = name,
+        createdAt = createdAt,
+        countries = countries.map { country ->
+            FavoriteCountry(
+                id = country.countryId,
+                name = country.name,
+                code = country.code,
+                capital = country.capital,
+                flagUrl = BackendConfig.resolveAssetUrl(country.flagUrl).orEmpty(),
+                addedAt = country.addedAt,
+                region = country.region
+            )
+        }
+    )
 
 // Recommendation
 fun RecommendationDto.toDomain(): Recommendation = Recommendation(

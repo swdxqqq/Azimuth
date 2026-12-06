@@ -2,18 +2,26 @@ package com.example.azimuth_mobile.data.repository
 
 import com.example.azimuth_mobile.data.local.dao.CountryDao
 import com.example.azimuth_mobile.data.local.dao.FavoriteDao
+import com.example.azimuth_mobile.data.local.dao.FavoriteFolderDao
 import com.example.azimuth_mobile.data.local.entity.FavoriteEntity
+import com.example.azimuth_mobile.data.local.entity.FavoriteFolderCountryEntity
 import com.example.azimuth_mobile.data.mapper.toDomain
 import com.example.azimuth_mobile.data.mapper.toDto
+import com.example.azimuth_mobile.data.mapper.toCountryEntities
+import com.example.azimuth_mobile.data.mapper.toFolderEntity
 import com.example.azimuth_mobile.data.remote.AzimuthApi
 import com.example.azimuth_mobile.data.remote.dto.PreferencesUpdateRequestDto
+import com.example.azimuth_mobile.data.remote.dto.CreateFavoriteFolderRequestDto
+import com.example.azimuth_mobile.data.remote.dto.UpdateFavoriteFolderRequestDto
 import com.example.azimuth_mobile.domain.model.FavoriteCountry
+import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.domain.model.PagedResult
 import com.example.azimuth_mobile.domain.model.Preference
 import com.example.azimuth_mobile.domain.model.PreferencesUpdateRequest
 import com.example.azimuth_mobile.domain.model.TemperaturePreference
 import com.example.azimuth_mobile.domain.model.UserPreferences
 import com.example.azimuth_mobile.domain.repository.UserRepository
+import com.example.azimuth_mobile.data.mapper.toDomain as folderToDomain
 import java.io.IOException
 import javax.inject.Inject
 import retrofit2.HttpException
@@ -21,7 +29,8 @@ import retrofit2.HttpException
 class UserRepositoryImpl @Inject constructor(
     private val api: AzimuthApi,
     private val favoriteDao: FavoriteDao,
-    private val countryDao: CountryDao
+    private val countryDao: CountryDao,
+    private val favoriteFolderDao: FavoriteFolderDao
 ) : UserRepository {
 
     override suspend fun getFavorites(): PagedResult<FavoriteCountry> {
@@ -102,6 +111,103 @@ class UserRepositoryImpl @Inject constructor(
             favoriteDao.deleteByCountryId(countryId)
         } catch (_: Exception) {
             // The remote deletion succeeded; a stale local cache is harmless.
+        }
+    }
+
+    override suspend fun getFavoriteFolders(): List<FavoriteFolder> {
+        return try {
+            val folders = api.getFavoriteFolders().folders
+            runCatching {
+                favoriteFolderDao.replaceAll(
+                    folders.map { it.toFolderEntity() },
+                    folders.flatMap { it.toCountryEntities() }
+                )
+            }
+            folders.map { it.folderToDomain() }
+        } catch (error: IOException) {
+            val cachedFolders = favoriteFolderDao.getFolders()
+            if (cachedFolders.isEmpty()) throw error
+            cachedFolders.map { folder ->
+                folder.folderToDomain(favoriteFolderDao.getCountries(folder.id))
+            }
+        }
+    }
+
+    override suspend fun createFavoriteFolder(name: String): FavoriteFolder {
+        val response = api.createFavoriteFolder(CreateFavoriteFolderRequestDto(name.trim()))
+        val folder = response.folderToDomain()
+        runCatching { favoriteFolderDao.upsertFolder(response.toFolderEntity()) }
+        return folder
+    }
+
+    override suspend fun updateFavoriteFolder(folderId: Int, name: String): FavoriteFolder {
+        val response = api.updateFavoriteFolder(
+            folderId,
+            UpdateFavoriteFolderRequestDto(name.trim())
+        )
+        val folder = response.folderToDomain()
+        runCatching {
+            favoriteFolderDao.replaceFolder(
+                response.toFolderEntity(),
+                response.toCountryEntities()
+            )
+        }
+        return folder
+    }
+
+    override suspend fun deleteFavoriteFolder(folderId: Int) {
+        api.deleteFavoriteFolder(folderId)
+        runCatching { favoriteFolderDao.removeFolder(folderId) }
+    }
+
+    override suspend fun addCountryToFolder(folderId: Int, countryId: Int) {
+        api.addCountryToFolder(folderId, countryId)
+        if (folderId == 0) {
+            runCatching {
+                val country = countryDao.getById(countryId) ?: return@runCatching
+                favoriteDao.insert(
+                    FavoriteEntity(
+                        countryId = country.id,
+                        name = country.name,
+                        code = country.code,
+                        capital = country.capital,
+                        flagUrl = country.flagUrl,
+                        addedAt = System.currentTimeMillis().toString()
+                    )
+                )
+            }
+            return
+        }
+        try {
+            val folder = favoriteFolderDao.getFolders().firstOrNull { it.id == folderId }
+            val country = countryDao.getById(countryId)
+            if (folder != null && country != null) {
+                favoriteFolderDao.insertCountries(
+                    listOf(
+                        FavoriteFolderCountryEntity(
+                            folderId = folderId,
+                            countryId = countryId,
+                            name = country.name,
+                            code = country.code,
+                            capital = country.capital,
+                            region = country.region,
+                            flagUrl = country.flagUrl,
+                            addedAt = System.currentTimeMillis().toString()
+                        )
+                    )
+                )
+            }
+        } catch (_: Exception) {
+            // The server remains authoritative and the next folder load refreshes the cache.
+        }
+    }
+
+    override suspend fun removeCountryFromFolder(folderId: Int, countryId: Int) {
+        api.removeCountryFromFolder(folderId, countryId)
+        if (folderId == 0) {
+            runCatching { favoriteDao.deleteByCountryId(countryId) }
+        } else {
+            runCatching { favoriteFolderDao.deleteCountry(folderId, countryId) }
         }
     }
 

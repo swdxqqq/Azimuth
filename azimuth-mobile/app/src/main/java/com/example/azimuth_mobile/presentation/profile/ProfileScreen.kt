@@ -293,11 +293,13 @@ private fun ProfileSettingRow(
     onClick: () -> Unit,
     trailingContent: @Composable () -> Unit = {}
 ) {
+    val shape = RoundedCornerShape(16.dp)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(shape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = shape,
         color = MaterialTheme.colorScheme.surface
     ) {
         Row(
@@ -396,6 +398,7 @@ private fun LanguageOption(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(shape)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,

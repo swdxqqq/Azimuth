@@ -13,5 +13,13 @@ data class FavoriteCountry(
     val code: String,
     val capital: String,
     val flagUrl: String,
-    val addedAt: String
+    val addedAt: String,
+    val region: String = ""
+)
+
+data class FavoriteFolder(
+    val id: Int,
+    val name: String,
+    val countries: List<FavoriteCountry>,
+    val createdAt: String = ""
 )

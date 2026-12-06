@@ -22,8 +22,10 @@
     <string name="home">Home</string>
     <string name="favorites">Favorites</string>
     <string name="compare">Compare</string>
-    <string name="no_favorites_yet">No favorites yet</string>
+    <string name="no_favorites_countries_yet">No countries in Favorites yet</string>
     <string name="empty_favorites_hint">Start adding countries to your favorites to see them here</string>
+    <string name="no_folder_countries_yet">No %1$s countries yet</string>
+    <string name="empty_folder_hint">Add countries from the Catalog or Recommendations</string>
     <string name="add_country_to_compare">Add %1$s to compare</string>
     <string name="remove_country_from_compare">Remove %1$s</string>
     <string name="visual_comparison">Visual Comparison</string>
@@ -74,12 +76,19 @@
     <string name="region_africa">Africa</string>
     <string name="region_america">America</string>
     <string name="region_oceania">Oceania</string>
+    <string name="choose_favorites_folder">Choose a favorites folder</string>
+    <string name="create_favorites_folder">Create folder</string>
+    <string name="edit_favorites_folder">Edit folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="create">Create</string>
+    <string name="save_folder_changes">Save folder changes</string>
+    <string name="delete_folder">Delete folder</string>
     <string name="create_account">Create your account</string>
     <string name="welcome_back">Welcome back</string>
     <string name="sign_in">Sign in</string>
     <string name="create_account_action">Create account</string>
     <string name="register_prompt">Don’t have an account? Sign up</string>
-    <string name="login_prompt">Already have an account? Sign in</string>
+    <string name="login_prompt">Already have an account?</string>
     <string name="auth_register_subtitle">Save your preferences and make Azimuth yours.</string>
     <string name="auth_login_subtitle">Sign in to continue to your Azimuth account.</string>
     <string name="new_to_azimuth">New to Azimuth?</string>
@@ -151,7 +160,6 @@
     <string name="no_news_available">No recent news is available for this country.</string>
     <string name="news_load_error">News may not be available for this country. Please try again.</string>
     <string name="news_connection_error">Check your internet connection and try again.</string>
-    <string name="country_metrics_year">Country metrics · %1$d</string>
     <string name="favorite_action_error">Couldn’t sync favorites. Please try again.</string>
     <string name="auth_invalid_email">Enter a valid email address.</string>
     <string name="auth_password_required">Enter your password.</string>
@@ -163,4 +171,8 @@
     <string name="auth_request_failed">Couldn’t complete your request. Please try again.</string>
     <string name="sign_out_failed">Couldn’t sign out. Please try again.</string>
     <string name="estimate_suffix">estimate</string>
+    <plurals name="folder_country_count">
+        <item quantity="one">%d country</item>
+        <item quantity="other">%d countries</item>
+    </plurals>
 </resources>

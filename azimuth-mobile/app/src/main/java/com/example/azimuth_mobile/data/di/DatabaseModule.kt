@@ -6,6 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.azimuth_mobile.data.local.dao.CountryDao
 import com.example.azimuth_mobile.data.local.dao.FavoriteDao
+import com.example.azimuth_mobile.data.local.dao.FavoriteFolderDao
 import com.example.azimuth_mobile.data.local.db.AzimuthDatabase
 import dagger.Module
 import dagger.Provides
@@ -39,6 +40,22 @@ object DatabaseModule {
         }
     }
 
+    private val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                "CREATE TABLE IF NOT EXISTS favorite_folders (" +
+                    "id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL, createdAt TEXT NOT NULL)"
+            )
+            database.execSQL(
+                "CREATE TABLE IF NOT EXISTS favorite_folder_countries (" +
+                    "folderId INTEGER NOT NULL, countryId INTEGER NOT NULL, name TEXT NOT NULL, " +
+                    "code TEXT NOT NULL, capital TEXT NOT NULL, region TEXT NOT NULL, " +
+                    "flagUrl TEXT NOT NULL, addedAt TEXT NOT NULL, " +
+                    "PRIMARY KEY(folderId, countryId))"
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AzimuthDatabase {
@@ -46,7 +63,7 @@ object DatabaseModule {
             context,
             AzimuthDatabase::class.java,
             "azimuth_database"
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
     }
 
     @Provides
@@ -57,5 +74,10 @@ object DatabaseModule {
     @Provides
     fun provideFavoriteDao(database: AzimuthDatabase): FavoriteDao {
         return database.favoriteDao()
+    }
+
+    @Provides
+    fun provideFavoriteFolderDao(database: AzimuthDatabase): FavoriteFolderDao {
+        return database.favoriteFolderDao()
     }
 }

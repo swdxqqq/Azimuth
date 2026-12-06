@@ -1,6 +1,9 @@
 package com.example.azimuth_mobile.presentation.navigation
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +62,7 @@ import com.example.azimuth_mobile.presentation.catalog.CatalogViewModel
 import com.example.azimuth_mobile.presentation.catalog.CountryCard
 import com.example.azimuth_mobile.presentation.catalog.CatalogUiState
 import com.example.azimuth_mobile.presentation.catalog.PriorityBottomSheet
+import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.presentation.auth.AuthScreen
 import com.example.azimuth_mobile.presentation.auth.SessionViewModel
 import com.example.azimuth_mobile.presentation.profile.ProfileScreen
@@ -88,13 +94,21 @@ fun AzimuthNavigation() {
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = currentBackStackEntry?.destination?.route ?: Routes.Session
     var showPriorities by remember { mutableStateOf(false) }
+    var folderChooserCountryId by remember { mutableStateOf<Int?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val favoriteActionError = state.favoriteActionError?.let { stringResource(it) }
+    val folderActionError = state.folderActionError
 
     LaunchedEffect(favoriteActionError) {
         favoriteActionError?.let { message ->
             snackbarHostState.showSnackbar(message)
             viewModel.clearFavoriteActionError()
+        }
+    }
+    LaunchedEffect(folderActionError) {
+        folderActionError?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.clearFolderActionError()
         }
     }
 
@@ -162,6 +176,7 @@ fun AzimuthNavigation() {
                     onQueryChanged = viewModel::onQueryChanged,
                     onRegionSelected = viewModel::onRegionSelected,
                     onFavoriteClicked = viewModel::toggleFavorite,
+                    onFavoriteLongClicked = { folderChooserCountryId = it },
                     onCountryClicked = { countryId ->
                         navController.navigate("${Routes.CountryDetail}/$countryId")
                     },
@@ -220,13 +235,22 @@ fun AzimuthNavigation() {
                     onCountryClick = { countryId ->
                         navController.navigate("${Routes.CountryDetail}/$countryId")
                     },
-                    onFavoriteClick = viewModel::toggleFavorite
+                    onFavoriteClick = viewModel::toggleFavorite,
+                    onFavoriteLongClick = { folderChooserCountryId = it }
                 )
             }
             composable(Routes.Favorites) {
                 FavoritesScreen(
                     state = state,
-                    onFavoriteClicked = viewModel::toggleFavorite
+                    onFavoriteClicked = viewModel::toggleFavorite,
+                    onCountryClicked = { countryId ->
+                        navController.navigate("${Routes.CountryDetail}/$countryId")
+                    },
+                    onFolderSelected = viewModel::selectFavoriteFolder,
+                    onCreateFolder = viewModel::createFolder,
+                    onRenameFolder = viewModel::renameFolder,
+                    onDeleteFolder = viewModel::deleteFolder,
+                    onRemoveCountry = viewModel::removeCountryFromFolder
                 )
             }
             composable(Routes.Compare) {
@@ -273,6 +297,25 @@ fun AzimuthNavigation() {
                 viewModel.loadRecommendations(preferences, temperaturePreference)
                 navController.navigate(Routes.Recommendations)
             }
+        )
+    }
+
+    folderChooserCountryId?.let { countryId ->
+        FavoriteFolderChooserBottomSheet(
+            folders = state.favoriteFolders.ifEmpty {
+                listOf(
+                    FavoriteFolder(
+                        id = 0,
+                        name = stringResource(R.string.favorites),
+                        countries = emptyList()
+                    )
+                )
+            },
+            onFolderSelected = { folderId ->
+                viewModel.addCountryToFolder(folderId, countryId)
+                folderChooserCountryId = null
+            },
+            onDismiss = { folderChooserCountryId = null }
         )
     }
 }
@@ -399,13 +442,42 @@ private fun NavigationItem(
 @Composable
 private fun FavoritesScreen(
     state: CatalogUiState,
-    onFavoriteClicked: (Int) -> Unit
+    onFavoriteClicked: (Int) -> Unit,
+    onCountryClicked: (Int) -> Unit,
+    onFolderSelected: (Int) -> Unit,
+    onCreateFolder: (String) -> Unit,
+    onRenameFolder: (Int, String) -> Unit,
+    onDeleteFolder: (Int) -> Unit,
+    onRemoveCountry: (Int, Int) -> Unit
 ) {
-    var alphabetical by remember { mutableStateOf(false) }
-    val favorites = state.favoriteIds
-        .asReversed()
-        .mapNotNull { countryId -> state.countries.find { it.country.id == countryId } }
-        .let { items -> if (alphabetical) items.sortedBy { it.country.name } else items }
+    var showCreateFolder by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+    var editingFolder by remember { mutableStateOf<FavoriteFolder?>(null) }
+    var editingFolderName by remember { mutableStateOf("") }
+    val folders = state.favoriteFolders.ifEmpty {
+        listOf(
+            FavoriteFolder(
+                id = 0,
+                name = stringResource(R.string.favorites),
+                countries = emptyList()
+            )
+        )
+    }
+    val selectedFolder = folders.firstOrNull { it.id == state.selectedFavoriteFolderId } ?: folders.first()
+    val favorites = selectedFolder.countries.map { favorite ->
+        state.countries.find { it.country.id == favorite.id }
+            ?: com.example.azimuth_mobile.domain.model.CountryListItem(
+                country = com.example.azimuth_mobile.domain.model.Country(
+                    id = favorite.id,
+                    name = favorite.name,
+                    code = favorite.code,
+                    capital = favorite.capital,
+                    region = favorite.region,
+                    flagUrl = favorite.flagUrl
+                ),
+                metrics = null
+            )
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -413,23 +485,38 @@ private fun FavoritesScreen(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
         ) {
-            Text(
-                text = stringResource(R.string.favorites),
-                modifier = Modifier.padding(top = 12.dp),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontFamily = nunitoFamily,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
             Row(
-                modifier = Modifier.padding(top = 20.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (selectedFolder.id == 0) stringResource(R.string.favorites)
+                    else selectedFolder.name,
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontFamily = nunitoFamily,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SortChip(stringResource(R.string.sort_by_date), selected = !alphabetical) {
-                    alphabetical = false
-                }
-                SortChip(stringResource(R.string.sort_alphabetically), selected = alphabetical) {
-                    alphabetical = true
+                folders.forEach { folder ->
+                    FolderChip(
+                        label = if (folder.id == 0) stringResource(R.string.favorites) else folder.name,
+                        selected = selectedFolder.id == folder.id,
+                        onClick = { onFolderSelected(folder.id) },
+                        onLongClick = if (folder.id == 0) {
+                            null
+                        } else {
+                            {
+                                editingFolder = folder
+                                editingFolderName = folder.name
+                            }
+                        }
+                    )
                 }
             }
             if (favorites.isNotEmpty()) {
@@ -445,25 +532,104 @@ private fun FavoritesScreen(
                         CountryCard(
                             item = item,
                             isFavorite = true,
-                            onFavoriteClick = { onFavoriteClicked(item.country.id) }
+                            onCountryClick = { onCountryClicked(item.country.id) },
+                            onFavoriteClick = {
+                                if (selectedFolder.id == 0) onFavoriteClicked(item.country.id)
+                                else onRemoveCountry(selectedFolder.id, item.country.id)
+                            }
                         )
                     }
                 }
             }
         }
         if (favorites.isEmpty()) {
-            EmptyFavoritesState(Modifier.align(Alignment.Center))
+            EmptyFavoritesState(
+                modifier = Modifier.align(Alignment.Center),
+                folder = selectedFolder
+            )
         }
+        Surface(
+            onClick = {
+                newFolderName = ""
+                showCreateFolder = true
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 20.dp)
+                .size(56.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            shadowElevation = 4.dp
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_folder_add),
+                    contentDescription = stringResource(R.string.create_favorites_folder),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+    }
+    if (showCreateFolder) {
+        FavoriteFolderEditorBottomSheet(
+            title = stringResource(R.string.create_favorites_folder),
+            name = newFolderName,
+            onNameChange = { if (it.length <= 20) newFolderName = it },
+            onSave = {
+                onCreateFolder(it)
+                newFolderName = ""
+                showCreateFolder = false
+            },
+            onDismiss = {
+                newFolderName = ""
+                showCreateFolder = false
+            }
+        )
+    }
+    editingFolder?.let { folder ->
+        FavoriteFolderEditorBottomSheet(
+            title = stringResource(R.string.edit_favorites_folder),
+            name = editingFolderName,
+            onNameChange = { if (it.length <= 20) editingFolderName = it },
+            onSave = { updatedName ->
+                onRenameFolder(folder.id, updatedName)
+                editingFolder = null
+                editingFolderName = ""
+            },
+            onDelete = {
+                onDeleteFolder(folder.id)
+                editingFolder = null
+                editingFolderName = ""
+            },
+            onDismiss = {
+                editingFolder = null
+                editingFolderName = ""
+            }
+        )
     }
 }
 
 @Composable
-private fun SortChip(label: String, selected: Boolean, onClick: () -> Unit) {
+@OptIn(ExperimentalFoundationApi::class)
+private fun FolderChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
+) {
+    val shape = RoundedCornerShape(18.dp)
     Surface(
         modifier = Modifier
             .height(34.dp)
-            .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+            .clip(shape)
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
+        shape = shape,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
         border = if (selected) null else androidx.compose.foundation.BorderStroke(
             1.dp,
@@ -487,7 +653,10 @@ private fun SortChip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyFavoritesState(modifier: Modifier = Modifier) {
+private fun EmptyFavoritesState(
+    modifier: Modifier = Modifier,
+    folder: FavoriteFolder
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -506,7 +675,8 @@ private fun EmptyFavoritesState(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            text = stringResource(R.string.no_favorites_yet),
+            text = if (folder.id == 0) stringResource(R.string.no_favorites_countries_yet)
+            else stringResource(R.string.no_folder_countries_yet, folder.name),
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
             fontSize = 18.sp,
@@ -514,7 +684,11 @@ private fun EmptyFavoritesState(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.empty_favorites_hint),
+            text = if (folder.id == 0) {
+                stringResource(R.string.empty_favorites_hint)
+            } else {
+                stringResource(R.string.empty_folder_hint)
+            },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = nunitoSansFamily,
             fontSize = 14.sp,

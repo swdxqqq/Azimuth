@@ -22,8 +22,10 @@
     <string name="home">Главная</string>
     <string name="favorites">Избранное</string>
     <string name="compare">Сравнение</string>
-    <string name="no_favorites_yet">Пока нет избранного</string>
+    <string name="no_favorites_countries_yet">В избранном пока нет стран</string>
     <string name="empty_favorites_hint">Добавляйте страны в избранное — они появятся здесь</string>
+    <string name="no_folder_countries_yet">Пока нет стран в папке «%1$s»</string>
+    <string name="empty_folder_hint">Добавляйте страны из каталога или рекомендаций</string>
     <string name="add_country_to_compare">Добавить %1$s для сравнения</string>
     <string name="remove_country_from_compare">Убрать %1$s</string>
     <string name="visual_comparison">Сравнение показателей</string>
@@ -74,12 +76,19 @@
     <string name="region_africa">Африка</string>
     <string name="region_america">Америка</string>
     <string name="region_oceania">Океания</string>
+    <string name="choose_favorites_folder">Выберите папку избранного</string>
+    <string name="create_favorites_folder">Создать папку</string>
+    <string name="edit_favorites_folder">Изменить папку</string>
+    <string name="folder_name">Название папки</string>
+    <string name="create">Создать</string>
+    <string name="save_folder_changes">Сохранить изменения папки</string>
+    <string name="delete_folder">Удалить папку</string>
     <string name="create_account">Создайте аккаунт</string>
     <string name="welcome_back">С возвращением</string>
     <string name="sign_in">Войти</string>
     <string name="create_account_action">Создать аккаунт</string>
     <string name="register_prompt">Нет аккаунта? Зарегистрируйтесь</string>
-    <string name="login_prompt">Уже есть аккаунт? Войдите</string>
+    <string name="login_prompt">Уже есть аккаунт?</string>
     <string name="auth_register_subtitle">Сохраните настройки и настройте Azimuth под себя.</string>
     <string name="auth_login_subtitle">Войдите, чтобы продолжить работу с Azimuth.</string>
     <string name="new_to_azimuth">Впервые в Azimuth?</string>
@@ -151,7 +160,6 @@
     <string name="no_news_available">Свежих новостей об этой стране нет.</string>
     <string name="news_load_error">Новости для этой страны могут быть недоступны. Попробуйте ещё раз.</string>
     <string name="news_connection_error">Проверьте подключение к интернету и попробуйте снова.</string>
-    <string name="country_metrics_year">Метрики страны · %1$d</string>
     <string name="favorite_action_error">Не удалось синхронизировать избранное. Попробуйте ещё раз.</string>
     <string name="auth_invalid_email">Введите корректный адрес электронной почты.</string>
     <string name="auth_password_required">Введите пароль.</string>
@@ -163,4 +171,10 @@
     <string name="auth_request_failed">Не удалось выполнить запрос. Попробуйте снова.</string>
     <string name="sign_out_failed">Не удалось выйти из аккаунта. Попробуйте снова.</string>
     <string name="estimate_suffix">оценка</string>
+    <plurals name="folder_country_count">
+        <item quantity="one">%d страна</item>
+        <item quantity="few">%d страны</item>
+        <item quantity="many">%d стран</item>
+        <item quantity="other">%d стран</item>
+    </plurals>
 </resources>

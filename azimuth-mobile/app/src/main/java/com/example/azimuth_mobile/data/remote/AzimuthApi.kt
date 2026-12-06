@@ -8,6 +8,11 @@ import com.example.azimuth_mobile.data.remote.dto.CountryListResponseDto
 import com.example.azimuth_mobile.data.remote.dto.EconomyResponseDto
 import com.example.azimuth_mobile.data.remote.dto.FavoriteListResponseDto
 import com.example.azimuth_mobile.data.remote.dto.FavoriteResponseDto
+import com.example.azimuth_mobile.data.remote.dto.FavoriteFoldersResponseDto
+import com.example.azimuth_mobile.data.remote.dto.FavoriteFolderDto
+import com.example.azimuth_mobile.data.remote.dto.CreateFavoriteFolderRequestDto
+import com.example.azimuth_mobile.data.remote.dto.UpdateFavoriteFolderRequestDto
+import com.example.azimuth_mobile.data.remote.dto.FavoriteFolderDeleteResponseDto
 import com.example.azimuth_mobile.data.remote.dto.NewsListResponseDto
 import com.example.azimuth_mobile.data.remote.dto.PreferencesUpdateRequestDto
 import com.example.azimuth_mobile.data.remote.dto.RecommendationRequestDto
@@ -66,6 +71,37 @@ interface AzimuthApi {
 
     @DELETE("user/favorites/{countryId}")
     suspend fun removeFavorite(@Path("countryId") countryId: Int): FavoriteResponseDto
+
+    @GET("user/folders")
+    suspend fun getFavoriteFolders(): FavoriteFoldersResponseDto
+
+    @POST("user/folders")
+    suspend fun createFavoriteFolder(
+        @Body request: CreateFavoriteFolderRequestDto
+    ): FavoriteFolderDto
+
+    @PUT("user/folders/{folderId}")
+    suspend fun updateFavoriteFolder(
+        @Path("folderId") folderId: Int,
+        @Body request: UpdateFavoriteFolderRequestDto
+    ): FavoriteFolderDto
+
+    @DELETE("user/folders/{folderId}")
+    suspend fun deleteFavoriteFolder(
+        @Path("folderId") folderId: Int
+    ): FavoriteFolderDeleteResponseDto
+
+    @POST("user/folders/{folderId}/countries/{countryId}")
+    suspend fun addCountryToFolder(
+        @Path("folderId") folderId: Int,
+        @Path("countryId") countryId: Int
+    ): Map<String, Any>
+
+    @DELETE("user/folders/{folderId}/countries/{countryId}")
+    suspend fun removeCountryFromFolder(
+        @Path("folderId") folderId: Int,
+        @Path("countryId") countryId: Int
+    ): Map<String, Any>
 
     @GET("user/preferences")
     suspend fun getPreferences(): UserPreferencesResponseDto

@@ -29,7 +29,29 @@ data class FavoriteCountryDto(
     val code: String,
     val capital: String,
     @SerializedName("flag_url") val flagUrl: String,
-    @SerializedName("added_at") val addedAt: String
+    @SerializedName("added_at") val addedAt: String,
+    val region: String = ""
+)
+
+data class FavoriteFoldersResponseDto(
+    val folders: List<FavoriteFolderDto>
+)
+
+data class FavoriteFolderDto(
+    val id: Int,
+    val name: String,
+    val countries: List<FavoriteCountryDto>,
+    val total: Int,
+    @SerializedName("created_at") val createdAt: String? = null
+)
+
+data class CreateFavoriteFolderRequestDto(val name: String)
+
+data class UpdateFavoriteFolderRequestDto(val name: String)
+
+data class FavoriteFolderDeleteResponseDto(
+    val message: String,
+    @SerializedName("folder_id") val folderId: Int
 )
 
 data class FavoriteResponseDto(

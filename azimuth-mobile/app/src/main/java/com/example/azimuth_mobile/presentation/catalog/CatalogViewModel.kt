@@ -4,12 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.model.CountryListItem
+import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.domain.model.Preference
 import com.example.azimuth_mobile.domain.model.TemperaturePreference
 import com.example.azimuth_mobile.domain.usecase.GetCountriesUseCase
 import com.example.azimuth_mobile.domain.usecase.GetFavoritesUseCase
 import com.example.azimuth_mobile.domain.usecase.GetRecommendationsUseCase
 import com.example.azimuth_mobile.domain.usecase.ToggleFavoriteUseCase
+import com.example.azimuth_mobile.domain.usecase.GetFavoriteFoldersUseCase
+import com.example.azimuth_mobile.domain.usecase.CreateFavoriteFolderUseCase
+import com.example.azimuth_mobile.domain.usecase.ChangeFavoriteFolderCountryUseCase
+import com.example.azimuth_mobile.domain.usecase.UpdateFavoriteFolderUseCase
+import com.example.azimuth_mobile.domain.usecase.DeleteFavoriteFolderUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
@@ -42,6 +48,9 @@ data class CatalogUiState(
     val query: String = "",
     val selectedRegion: String = "All",
     val favoriteIds: List<Int> = emptyList(),
+    val favoriteFolders: List<FavoriteFolder> = emptyList(),
+    val selectedFavoriteFolderId: Int = 0,
+    val folderActionError: String? = null,
     val pendingFavoriteIds: Set<Int> = emptySet(),
     val favoriteActionError: Int? = null,
     val compareIds: List<Int> = emptyList(),
@@ -74,7 +83,12 @@ class CatalogViewModel @Inject constructor(
     private val getCountries: GetCountriesUseCase,
     private val getRecommendations: GetRecommendationsUseCase,
     private val getFavorites: GetFavoritesUseCase,
-    private val toggleFavoriteUseCase: ToggleFavoriteUseCase
+    private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
+    private val getFavoriteFolders: GetFavoriteFoldersUseCase,
+    private val createFavoriteFolder: CreateFavoriteFolderUseCase,
+    private val changeFavoriteFolderCountry: ChangeFavoriteFolderCountryUseCase,
+    private val updateFavoriteFolder: UpdateFavoriteFolderUseCase,
+    private val deleteFavoriteFolder: DeleteFavoriteFolderUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(CatalogUiState())
     val uiState = _uiState.asStateFlow()
@@ -85,6 +99,7 @@ class CatalogViewModel @Inject constructor(
     private var countriesLoadJob: Job? = null
     private var favoritesLoadJob: Job? = null
     private var favoriteSessionGeneration = 0L
+    private var foldersLoadJob: Job? = null
 
     init {
         loadCountries()
@@ -153,18 +168,189 @@ class CatalogViewModel @Inject constructor(
                 }
             }
         }
+        loadFavoriteFolders()
+    }
+
+    private fun loadFavoriteFolders() {
+        foldersLoadJob?.cancel()
+        val generation = favoriteSessionGeneration
+        foldersLoadJob = viewModelScope.launch {
+            try {
+                val folders = getFavoriteFolders()
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update { state ->
+                        val selected = state.selectedFavoriteFolderId
+                        state.copy(
+                            favoriteFolders = folders,
+                            selectedFavoriteFolderId = if (folders.any { it.id == selected }) selected else 0,
+                            folderActionError = null
+                        )
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update { it.copy(folderActionError = "Could not load folders.") }
+                }
+            }
+        }
+    }
+
+    fun selectFavoriteFolder(folderId: Int) {
+        _uiState.update { state ->
+            if (state.favoriteFolders.any { it.id == folderId }) {
+                state.copy(selectedFavoriteFolderId = folderId)
+            } else state
+        }
+    }
+
+    fun createFolder(name: String) {
+        val cleanName = name.trim()
+        if (cleanName.length !in 1..20) {
+            _uiState.update { it.copy(folderActionError = "Folder names must be 1–20 characters.") }
+            return
+        }
+        val generation = favoriteSessionGeneration
+        viewModelScope.launch {
+            try {
+                val folder = createFavoriteFolder(cleanName)
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update {
+                        it.copy(
+                            favoriteFolders = it.favoriteFolders + folder,
+                            selectedFavoriteFolderId = folder.id,
+                            folderActionError = null
+                        )
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update {
+                        it.copy(folderActionError = error.message ?: "Could not create folder.")
+                    }
+                }
+            }
+        }
+    }
+
+    fun renameFolder(folderId: Int, name: String) {
+        val cleanName = name.trim()
+        if (folderId == 0 || cleanName.length !in 1..20) {
+            _uiState.update { it.copy(folderActionError = "Folder names must be 1–20 characters.") }
+            return
+        }
+        val generation = favoriteSessionGeneration
+        viewModelScope.launch {
+            try {
+                val folder = updateFavoriteFolder(folderId, cleanName)
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update { state ->
+                        state.copy(
+                            favoriteFolders = state.favoriteFolders.map {
+                                if (it.id == folderId) folder else it
+                            },
+                            folderActionError = null
+                        )
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update {
+                        it.copy(folderActionError = error.message ?: "Could not rename folder.")
+                    }
+                }
+            }
+        }
+    }
+
+    fun deleteFolder(folderId: Int) {
+        if (folderId == 0) return
+        val generation = favoriteSessionGeneration
+        viewModelScope.launch {
+            try {
+                deleteFavoriteFolder(folderId)
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update { state ->
+                        state.copy(
+                            favoriteFolders = state.favoriteFolders.filterNot { it.id == folderId },
+                            selectedFavoriteFolderId = if (state.selectedFavoriteFolderId == folderId) {
+                                0
+                            } else {
+                                state.selectedFavoriteFolderId
+                            },
+                            folderActionError = null
+                        )
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update {
+                        it.copy(folderActionError = error.message ?: "Could not delete folder.")
+                    }
+                }
+            }
+        }
+    }
+
+    fun addCountryToFolder(folderId: Int, countryId: Int) {
+        updateFolderCountry(folderId, countryId, add = true)
+    }
+
+    fun removeCountryFromFolder(folderId: Int, countryId: Int) {
+        updateFolderCountry(folderId, countryId, add = false)
+    }
+
+    private fun updateFolderCountry(folderId: Int, countryId: Int, add: Boolean) {
+        val generation = favoriteSessionGeneration
+        viewModelScope.launch {
+            try {
+                if (add) changeFavoriteFolderCountry.add(folderId, countryId)
+                else changeFavoriteFolderCountry.remove(folderId, countryId)
+                if (generation == favoriteSessionGeneration) {
+                    if (folderId == 0) {
+                        _uiState.update { state ->
+                            val ids = if (add) (state.favoriteIds + countryId).distinct()
+                            else state.favoriteIds - countryId
+                            state.copy(favoriteIds = ids, folderActionError = null)
+                        }
+                    }
+                    loadFavoriteFolders()
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (generation == favoriteSessionGeneration) {
+                    _uiState.update { it.copy(folderActionError = "Could not update folder.") }
+                }
+            }
+        }
+    }
+
+    fun clearFolderActionError() {
+        _uiState.update { it.copy(folderActionError = null) }
     }
 
     fun clearFavorites() {
         favoriteSessionGeneration += 1
         countriesLoadJob?.cancel()
         favoritesLoadJob?.cancel()
+        foldersLoadJob?.cancel()
         favoriteActionJobs.toList().forEach(Job::cancel)
         favoriteActionJobs.clear()
         pendingFavoriteGenerations.clear()
         _uiState.update {
             it.copy(
                 favoriteIds = emptyList(),
+                favoriteFolders = emptyList(),
+                selectedFavoriteFolderId = 0,
+                folderActionError = null,
                 pendingFavoriteIds = emptySet(),
                 favoriteActionError = null
             )
@@ -215,6 +401,9 @@ class CatalogViewModel @Inject constructor(
                             state
                         }
                     }
+                }
+                if (generation == favoriteSessionGeneration) {
+                    loadFavoriteFolders()
                 }
             } catch (error: CancellationException) {
                 throw error
