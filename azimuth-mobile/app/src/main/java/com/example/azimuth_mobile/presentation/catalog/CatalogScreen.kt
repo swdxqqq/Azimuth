@@ -25,7 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,15 +73,17 @@ fun CatalogScreen(
     onCountryClicked: (Int) -> Unit,
     onRetry: () -> Unit,
     onFilterClick: () -> Unit,
-    onAccountClick: () -> Unit
+    onAccountClick: () -> Unit,
+    onCurrentLocationSimilarityClick: () -> Unit
 ) {
     when {
-        state.isLoading -> CatalogLoadingState()
+        state.isLoading -> CatalogLoadingState(onCurrentLocationSimilarityClick)
         state.error != null -> CatalogFailureState(
             error = state.error,
             onRetry = onRetry,
             onFilterClick = onFilterClick,
-            onAccountClick = onAccountClick
+            onAccountClick = onAccountClick,
+            onCurrentLocationSimilarityClick = onCurrentLocationSimilarityClick
         )
         else -> CatalogContent(
             state = state,
@@ -89,7 +93,8 @@ fun CatalogScreen(
             onFavoriteLongClicked = onFavoriteLongClicked,
             onCountryClicked = onCountryClicked,
             onFilterClick = onFilterClick,
-            onAccountClick = onAccountClick
+            onAccountClick = onAccountClick,
+            onCurrentLocationSimilarityClick = onCurrentLocationSimilarityClick
         )
     }
 }
@@ -103,7 +108,8 @@ private fun CatalogContent(
     onFavoriteLongClicked: (Int) -> Unit,
     onCountryClicked: (Int) -> Unit,
     onFilterClick: () -> Unit,
-    onAccountClick: () -> Unit
+    onAccountClick: () -> Unit,
+    onCurrentLocationSimilarityClick: () -> Unit
 ) {
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -508,7 +514,8 @@ private fun CatalogFailureState(
     error: CatalogError,
     onRetry: () -> Unit,
     onFilterClick: () -> Unit,
-    onAccountClick: () -> Unit
+    onAccountClick: () -> Unit,
+    onCurrentLocationSimilarityClick: () -> Unit
 ) {
     val isOffline = error == CatalogError.NoInternet
     Box(Modifier.fillMaxSize()) {
@@ -608,7 +615,7 @@ private fun StateIconCircle(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CatalogLoadingState() {
+private fun CatalogLoadingState(onCurrentLocationSimilarityClick: () -> Unit) {
     val placeholder = MaterialTheme.colorScheme.surfaceVariant
 
     Column(
@@ -654,7 +661,7 @@ private fun CatalogLoadingState() {
             color = placeholder,
             shape = RoundedCornerShape(12.dp)
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(64.dp, 78.dp, 70.dp, 80.dp).forEach { width ->
                 SkeletonBlock(

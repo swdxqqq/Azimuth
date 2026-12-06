@@ -78,6 +78,7 @@ import com.example.azimuth_mobile.presentation.compare.CompareScreen
 import com.example.azimuth_mobile.presentation.detail.CountryDetailScreen
 import com.example.azimuth_mobile.presentation.detail.CountryDetailViewModel
 import com.example.azimuth_mobile.presentation.recommendations.RecommendationsScreen
+import com.example.azimuth_mobile.presentation.similarity.SimilarityScreen
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 
@@ -90,6 +91,8 @@ private object Routes {
     const val AuthRequired = "auth_required"
     const val Profile = "profile"
     const val Recommendations = "recommendations"
+    const val Similarity = "similarity"
+    const val SimilarityPattern = "$Similarity/{source}"
     const val CountryDetail = "country_detail"
     const val CountryDetailPattern = "$CountryDetail/{countryId}"
 }
@@ -129,6 +132,7 @@ fun AzimuthNavigation() {
                 currentRoute != Routes.Auth &&
                 currentRoute != Routes.AuthRequired &&
                 currentRoute != Routes.Recommendations &&
+                !currentRoute.startsWith(Routes.Similarity) &&
                 currentRoute != Routes.Profile
             ) {
                 BottomNavigationBar(
@@ -194,7 +198,10 @@ fun AzimuthNavigation() {
                     },
                     onRetry = viewModel::loadCountries,
                     onFilterClick = { showPriorities = true },
-                    onAccountClick = { navController.navigate(Routes.Profile) }
+                    onAccountClick = { navController.navigate(Routes.Profile) },
+                    onCurrentLocationSimilarityClick = {
+                        navController.navigate("${Routes.Similarity}/current")
+                    }
                 )
             }
             composable(Routes.Auth) {
@@ -274,6 +281,31 @@ fun AzimuthNavigation() {
                 )
             }
             composable(
+                route = Routes.SimilarityPattern,
+                arguments = listOf(navArgument("source") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val source = requireNotNull(backStackEntry.arguments?.getString("source"))
+                val similarityViewModel: com.example.azimuth_mobile.presentation.similarity.SimilarityViewModel =
+                    hiltViewModel()
+                SimilarityScreen(
+                    source = source,
+                    countries = state.countries,
+                    onBack = {
+                        if (!navController.popBackStack()) navigateTo(navController, Routes.Catalog)
+                    },
+                    onSourceSelected = { countryCode ->
+                        navController.navigate("${Routes.Similarity}/$countryCode") {
+                            popUpTo(backStackEntry.destination.id) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onCountryClick = { countryId ->
+                        navController.navigate("${Routes.CountryDetail}/$countryId")
+                    },
+                    viewModel = similarityViewModel
+                )
+            }
+            composable(
                 route = Routes.CountryDetailPattern,
                 arguments = listOf(navArgument("countryId") { type = NavType.IntType })
             ) { backStackEntry ->
@@ -294,6 +326,9 @@ fun AzimuthNavigation() {
                     onCompareClick = {
                         viewModel.addToCompare(countryId)
                         navigateTo(navController, Routes.Compare)
+                    },
+                    onSimilarClick = { countryCode ->
+                        navController.navigate("${Routes.Similarity}/$countryCode")
                     },
                     onRetry = { detailViewModel.loadCountry(countryId) },
                     onNewsClick = detailViewModel::loadNews

@@ -11,6 +11,7 @@ class SimilaritySearchRequest(BaseModel):
 class SimilarityCountryIdentity(BaseModel):
     id: int
     name: str
+    capital: str
     code: str
     region: str
     flag_url: str

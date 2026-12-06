@@ -74,6 +74,7 @@ fun CountryDetailScreen(
     onFavoriteClick: () -> Unit,
     onFavoriteLongClick: () -> Unit,
     onCompareClick: () -> Unit,
+    onSimilarClick: (String) -> Unit,
     onRetry: () -> Unit,
     onNewsClick: () -> Unit
 ) {
@@ -90,7 +91,7 @@ fun CountryDetailScreen(
                     painter = painterResource(id = R.drawable.ic_arrow_back),
                     contentDescription = stringResource(R.string.back),
                     tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(19.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
             Text(
@@ -118,6 +119,7 @@ fun CountryDetailScreen(
                     onFavoriteClick = onFavoriteClick,
                     onFavoriteLongClick = onFavoriteLongClick,
                     onCompareClick = onCompareClick,
+                    onSimilarClick = onSimilarClick,
                     news = state.news,
                     newsRequested = state.newsRequested,
                     isNewsLoading = state.isNewsLoading,
@@ -140,6 +142,7 @@ private fun CountryDetailContent(
     onFavoriteClick: () -> Unit,
     onFavoriteLongClick: () -> Unit,
     onCompareClick: () -> Unit,
+    onSimilarClick: (String) -> Unit,
     news: List<NewsArticle>,
     newsRequested: Boolean,
     isNewsLoading: Boolean,
@@ -204,6 +207,7 @@ private fun CountryDetailContent(
                 onFavoriteClick = onFavoriteClick,
                 onFavoriteLongClick = onFavoriteLongClick,
                 onCompareClick = onCompareClick,
+                onSimilarClick = { onSimilarClick(details.country.code) }
             )
         }
         item {
@@ -425,6 +429,7 @@ private fun CountryHeaderCard(
     onFavoriteClick: () -> Unit,
     onFavoriteLongClick: () -> Unit,
     onCompareClick: () -> Unit,
+    onSimilarClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -489,7 +494,32 @@ private fun CountryHeaderCard(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = onSimilarClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_clone),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.similar_button),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontFamily = nunitoFamily,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
                         .size(48.dp)

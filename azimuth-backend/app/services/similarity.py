@@ -132,6 +132,7 @@ def _identity(country: Country) -> SimilarityCountryIdentity:
     return SimilarityCountryIdentity(
         id=country.id,
         name=country.name,
+        capital=country.capital,
         code=country.code,
         region=country.region,
         flag_url=country.flag_url,

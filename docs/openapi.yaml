@@ -1007,6 +1007,8 @@ components:
           type: integer
         name:
           type: string
+        capital:
+          type: string
         code:
           type: string
         region:
@@ -1016,6 +1018,7 @@ components:
       required:
         - id
         - name
+        - capital
         - code
         - region
         - flag_url

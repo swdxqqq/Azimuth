@@ -679,7 +679,7 @@ private fun AddCountryRow(item: CountryListItem, onAdd: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(32.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable(role = Role.Button, onClick = onAdd),
             contentAlignment = Alignment.Center

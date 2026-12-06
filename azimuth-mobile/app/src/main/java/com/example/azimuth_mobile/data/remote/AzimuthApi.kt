@@ -28,6 +28,11 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface AzimuthApi {
+    @POST("countries/similarity")
+    suspend fun findSimilarCountries(
+        @Body request: com.example.azimuth_mobile.data.remote.dto.SimilaritySearchRequestDto
+    ): com.example.azimuth_mobile.data.remote.dto.CountrySimilarityResponseDto
+
 
     @GET("countries")
     suspend fun getCountries(
