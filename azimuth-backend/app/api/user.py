@@ -3,7 +3,9 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models.user import User, UserPreference, FavoriteCountry
+from app.models.user import (
+    User, UserPreference, FavoriteCountry, FavoriteFolder, FavoriteFolderCountry
+)
 from app.models.country import Country
 from app.schemas.user import (
     PreferencesResponse,
@@ -12,9 +14,25 @@ from app.schemas.user import (
     FavoriteListResponse,
     FavoriteItem,
     UserProfileResponse,
+    FavoriteFolderCreateRequest,
+    FavoriteFolderResponse,
+    FavoriteFoldersResponse,
+    FavoriteFolderActionResponse,
 )
 
 router = APIRouter(prefix="/user", tags=["User"])
+
+
+def _favorite_item(country: Country, added_at: datetime) -> FavoriteItem:
+    return FavoriteItem(
+        id=country.id,
+        name=country.name,
+        code=country.code,
+        capital=country.capital,
+        flag_url=country.flag_url,
+        region=country.region,
+        added_at=added_at,
+    )
 
 
 @router.get("/profile", response_model=UserProfileResponse)
@@ -86,6 +104,7 @@ def get_favorites(
                 code=country.code,
                 capital=country.capital,
                 flag_url=country.flag_url,
+                region=country.region,
                 added_at=fav.created_at
             ))
     
@@ -158,4 +177,157 @@ def remove_favorite(
     return FavoriteResponse(
         message="Country removed from favorites",
         country_id=country_id
+    )
+
+
+@router.get("/folders", response_model=FavoriteFoldersResponse)
+def get_favorite_folders(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    system_favorites = (
+        db.query(FavoriteCountry, Country)
+        .join(Country, Country.id == FavoriteCountry.country_id)
+        .filter(FavoriteCountry.user_id == current_user.id)
+        .order_by(FavoriteCountry.created_at.desc())
+        .all()
+    )
+    folders = [
+        FavoriteFolderResponse(
+            id=0,
+            name="Favorites",
+            countries=[_favorite_item(country, favorite.created_at) for favorite, country in system_favorites],
+            total=len(system_favorites),
+        )
+    ]
+    custom_folders = (
+        db.query(FavoriteFolder)
+        .filter(FavoriteFolder.user_id == current_user.id)
+        .order_by(FavoriteFolder.created_at, FavoriteFolder.id)
+        .all()
+    )
+    for folder in custom_folders:
+        memberships = (
+            db.query(FavoriteFolderCountry, Country)
+            .join(Country, Country.id == FavoriteFolderCountry.country_id)
+            .filter(FavoriteFolderCountry.folder_id == folder.id)
+            .order_by(FavoriteFolderCountry.created_at.desc())
+            .all()
+        )
+        countries = [_favorite_item(country, membership.created_at) for membership, country in memberships]
+        folders.append(
+            FavoriteFolderResponse(
+                id=folder.id,
+                name=folder.name,
+                countries=countries,
+                total=len(countries),
+            )
+        )
+    return FavoriteFoldersResponse(folders=folders)
+
+
+@router.post("/folders", response_model=FavoriteFolderResponse, status_code=status.HTTP_201_CREATED)
+def create_favorite_folder(
+    request: FavoriteFolderCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    name = request.name.strip()
+    existing = db.query(FavoriteFolder).filter(
+        FavoriteFolder.user_id == current_user.id,
+        FavoriteFolder.name == name,
+    ).first()
+    if existing:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A folder with this name already exists")
+    folder = FavoriteFolder(user_id=current_user.id, name=name)
+    db.add(folder)
+    db.commit()
+    db.refresh(folder)
+    return FavoriteFolderResponse(id=folder.id, name=folder.name, countries=[], total=0)
+
+
+@router.post(
+    "/folders/{folder_id}/countries/{country_id}",
+    response_model=FavoriteFolderActionResponse,
+)
+def add_country_to_folder(
+    folder_id: int,
+    country_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if folder_id == 0:
+        country = db.query(Country).filter(Country.id == country_id).first()
+        if not country:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Country not found")
+        favorite = db.query(FavoriteCountry).filter(
+            FavoriteCountry.user_id == current_user.id,
+            FavoriteCountry.country_id == country_id,
+        ).first()
+        if not favorite:
+            db.add(FavoriteCountry(user_id=current_user.id, country_id=country_id))
+            db.commit()
+        return FavoriteFolderActionResponse(
+            message="Country added to favorites", folder_id=0, country_id=country_id
+        )
+
+    folder = db.query(FavoriteFolder).filter(
+        FavoriteFolder.id == folder_id,
+        FavoriteFolder.user_id == current_user.id,
+    ).first()
+    if not folder:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
+    if not db.query(Country).filter(Country.id == country_id).first():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Country not found")
+    membership = db.query(FavoriteFolderCountry).filter(
+        FavoriteFolderCountry.folder_id == folder_id,
+        FavoriteFolderCountry.country_id == country_id,
+    ).first()
+    if not membership:
+        db.add(FavoriteFolderCountry(folder_id=folder_id, country_id=country_id))
+        db.commit()
+    return FavoriteFolderActionResponse(
+        message="Country added to folder", folder_id=folder_id, country_id=country_id
+    )
+
+
+@router.delete(
+    "/folders/{folder_id}/countries/{country_id}",
+    response_model=FavoriteFolderActionResponse,
+)
+def remove_country_from_folder(
+    folder_id: int,
+    country_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if folder_id == 0:
+        favorite = db.query(FavoriteCountry).filter(
+            FavoriteCountry.user_id == current_user.id,
+            FavoriteCountry.country_id == country_id,
+        ).first()
+        if not favorite:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Country not in favorites")
+        db.delete(favorite)
+        db.commit()
+        return FavoriteFolderActionResponse(
+            message="Country removed from favorites", folder_id=0, country_id=country_id
+        )
+
+    folder = db.query(FavoriteFolder).filter(
+        FavoriteFolder.id == folder_id,
+        FavoriteFolder.user_id == current_user.id,
+    ).first()
+    if not folder:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
+    membership = db.query(FavoriteFolderCountry).filter(
+        FavoriteFolderCountry.folder_id == folder_id,
+        FavoriteFolderCountry.country_id == country_id,
+    ).first()
+    if not membership:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Country not in folder")
+    db.delete(membership)
+    db.commit()
+    return FavoriteFolderActionResponse(
+        message="Country removed from folder", folder_id=folder_id, country_id=country_id
     )

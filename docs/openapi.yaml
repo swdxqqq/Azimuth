@@ -639,6 +639,97 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /user/folders:
+    get:
+      tags:
+        - User
+      summary: Получить папки избранного
+      description: Возвращает системную папку Favorites (id 0) и пользовательские папки со странами и количеством элементов.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Папки и их содержимое
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteFoldersResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - User
+      summary: Создать папку избранного
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FavoriteFolderCreateRequest'
+      responses:
+        '201':
+          description: Папка создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteFolder'
+        '409':
+          description: Папка с таким именем уже существует у пользователя
+        '422':
+          description: Имя должно содержать от 1 до 20 символов
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /user/folders/{folder_id}/countries/{country_id}:
+    parameters:
+      - name: folder_id
+        in: path
+        required: true
+        description: ID папки; 0 обозначает системное избранное
+        schema:
+          type: integer
+      - name: country_id
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      tags:
+        - User
+      summary: Добавить страну в папку
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Страна добавлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteFolderActionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - User
+      summary: Удалить страну из папки
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Страна удалена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteFolderActionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /user/favorites:
     get:
       tags:
@@ -1278,6 +1369,8 @@ components:
               flag_url:
                 type: string
                 format: uri
+              region:
+                type: string
               added_at:
                 type: string
                 format: date-time
@@ -1287,6 +1380,88 @@ components:
       required:
         - favorites
         - total
+
+    FavoriteFolderCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 20
+          description: Имя обрезается по краям и должно быть уникальным в рамках аккаунта
+      required:
+        - name
+
+    FavoriteFolder:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID 0 зарезервирован для системного избранного
+        name:
+          type: string
+        countries:
+          type: array
+          items:
+            $ref: '#/components/schemas/FavoriteItem'
+        total:
+          type: integer
+      required:
+        - id
+        - name
+        - countries
+        - total
+
+    FavoriteFoldersResponse:
+      type: object
+      properties:
+        folders:
+          type: array
+          items:
+            $ref: '#/components/schemas/FavoriteFolder'
+      required:
+        - folders
+
+    FavoriteFolderActionResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        folder_id:
+          type: integer
+        country_id:
+          type: integer
+      required:
+        - message
+        - folder_id
+        - country_id
+
+    FavoriteItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        code:
+          type: string
+        capital:
+          type: string
+        flag_url:
+          type: string
+          format: uri
+        region:
+          type: string
+        added_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - code
+        - capital
+        - flag_url
+        - added_at
 
     Error:
       type: object

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, constr
 from typing import List, Optional
 from datetime import datetime
 from app.schemas.recommend import Preference, TemperaturePreference
@@ -25,6 +25,7 @@ class FavoriteItem(BaseModel):
     code: str
     capital: str
     flag_url: str
+    region: str = ""
     added_at: datetime
 
 
@@ -37,3 +38,24 @@ class FavoriteResponse(BaseModel):
 class FavoriteListResponse(BaseModel):
     favorites: List[FavoriteItem]
     total: int
+
+
+class FavoriteFolderCreateRequest(BaseModel):
+    name: constr(strip_whitespace=True, min_length=1, max_length=20)
+
+
+class FavoriteFolderResponse(BaseModel):
+    id: int
+    name: str
+    countries: List[FavoriteItem]
+    total: int
+
+
+class FavoriteFoldersResponse(BaseModel):
+    folders: List[FavoriteFolderResponse]
+
+
+class FavoriteFolderActionResponse(BaseModel):
+    message: str
+    folder_id: int
+    country_id: int

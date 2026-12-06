@@ -15,6 +15,7 @@ class User(Base):
 
     preferences = relationship("UserPreference", back_populates="user", cascade="all, delete-orphan")
     favorites = relationship("FavoriteCountry", back_populates="user", cascade="all, delete-orphan")
+    favorite_folders = relationship("FavoriteFolder", back_populates="user", cascade="all, delete-orphan")
 
 
 class UserPreference(Base):
@@ -47,3 +48,34 @@ class FavoriteCountry(Base):
     __table_args__ = (
         UniqueConstraint('user_id', 'country_id', name='uq_user_country'),
     )
+
+
+class FavoriteFolder(Base):
+    __tablename__ = "favorite_folders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(20), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    user = relationship("User", back_populates="favorite_folders")
+    countries = relationship("FavoriteFolderCountry", back_populates="folder", cascade="all, delete-orphan")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "name", name="uq_user_favorite_folder_name"),
+    )
+
+
+class FavoriteFolderCountry(Base):
+    __tablename__ = "favorite_folder_countries"
+
+    folder_id = Column(
+        Integer, ForeignKey("favorite_folders.id", ondelete="CASCADE"), primary_key=True
+    )
+    country_id = Column(
+        Integer, ForeignKey("countries.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    folder = relationship("FavoriteFolder", back_populates="countries")
+    country = relationship("Country")
