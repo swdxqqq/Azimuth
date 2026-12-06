@@ -63,14 +63,7 @@ private val priorityCriteria = listOf(
     PriorityCriterion("traffic"),
     PriorityCriterion("visa_score")
 )
-private val initialPriorities = mapOf(
-    "cost_of_living" to 7f,
-    "rent_index" to 3f,
-    "safety" to 8f,
-    "healthcare" to 5f,
-    "climate" to 6f,
-    "purchasing_power" to 4f
-)
+private val initialPriorities = priorityCriteria.associate { it.metric to 5f }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

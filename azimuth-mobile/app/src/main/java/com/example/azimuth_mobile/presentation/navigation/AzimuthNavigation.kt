@@ -4,6 +4,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,9 +39,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -147,7 +155,11 @@ fun AzimuthNavigation() {
             startDestination = Routes.Session,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding),
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
         ) {
             composable(Routes.Session) {
                 val sessionViewModel: SessionViewModel = hiltViewModel()
@@ -278,6 +290,7 @@ fun AzimuthNavigation() {
                         if (!navController.popBackStack()) navigateTo(navController, Routes.Catalog)
                     },
                     onFavoriteClick = { viewModel.toggleFavorite(countryId) },
+                    onFavoriteLongClick = { folderChooserCountryId = countryId },
                     onCompareClick = {
                         viewModel.addToCompare(countryId)
                         navigateTo(navController, Routes.Compare)
@@ -398,6 +411,16 @@ private fun NavigationItem(
 ) {
     val selected = route == selectedRoute
     val iconResource = if (selected) selectedIconRes else iconRes
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val iconScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.82f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "bottom-nav-icon-scale"
+    )
     val iconCanvasSize = when (iconResource) {
         R.drawable.ic_home -> 22.dp
         R.drawable.ic_favorite -> 26.dp
@@ -408,7 +431,11 @@ private fun NavigationItem(
         modifier = modifier
             .height(59.dp)
             .clip(RoundedCornerShape(24.dp))
-            .clickable(role = Role.Tab) { onClick(route) },
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Tab
+            ) { onClick(route) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -424,6 +451,10 @@ private fun NavigationItem(
                 modifier = Modifier
                     .size(iconCanvasSize)
                     .offset(y = 2.dp)
+                    .graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    }
             )
         }
         Spacer(Modifier.height(3.dp))
@@ -564,7 +595,7 @@ private fun FavoritesScreen(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_folder_add),
+                    painter = painterResource(R.drawable.ic_plus),
                     contentDescription = stringResource(R.string.create_favorites_folder),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(24.dp)

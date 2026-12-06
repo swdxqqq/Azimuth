@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -569,18 +570,38 @@ private fun AddCountryBottomSheet(
                     textAlign = TextAlign.Center
                 )
             } else {
-                LazyColumn(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(top = 12.dp)
                         .heightIn(max = 460.dp)
-                        .padding(top = 12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.background)
                 ) {
-                    items(availableCountries, key = { it.country.id }) { item ->
-                        AddCountryRow(item = item, onAdd = { onAddCountry(item.country.id) })
+                    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                        itemsIndexed(
+                            items = availableCountries,
+                            key = { _, item -> item.country.id }
+                        ) { index, item ->
+                            Column {
+                                AddCountryRow(
+                                    item = item,
+                                    onAdd = { onAddCountry(item.country.id) }
+                                )
+                                if (index < availableCountries.lastIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp)
+                                            .height(1.dp)
+                                            .background(MaterialTheme.colorScheme.outlineVariant)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
+                Spacer(Modifier.height(24.dp))
             }
         }
     }
@@ -637,8 +658,6 @@ private fun AddCountryRow(item: CountryListItem, onAdd: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.background)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

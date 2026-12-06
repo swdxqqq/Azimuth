@@ -3,6 +3,8 @@ package com.example.azimuth_mobile.presentation.detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +72,7 @@ fun CountryDetailScreen(
     isFavorite: Boolean,
     onBack: () -> Unit,
     onFavoriteClick: () -> Unit,
+    onFavoriteLongClick: () -> Unit,
     onCompareClick: () -> Unit,
     onRetry: () -> Unit,
     onNewsClick: () -> Unit
@@ -113,6 +116,7 @@ fun CountryDetailScreen(
                     isEconomyLoading = state.isEconomyLoading,
                     isFavorite = isFavorite,
                     onFavoriteClick = onFavoriteClick,
+                    onFavoriteLongClick = onFavoriteLongClick,
                     onCompareClick = onCompareClick,
                     news = state.news,
                     newsRequested = state.newsRequested,
@@ -134,6 +138,7 @@ private fun CountryDetailContent(
     isEconomyLoading: Boolean,
     isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
+    onFavoriteLongClick: () -> Unit,
     onCompareClick: () -> Unit,
     news: List<NewsArticle>,
     newsRequested: Boolean,
@@ -197,7 +202,8 @@ private fun CountryDetailContent(
                 country = details.country,
                 isFavorite = isFavorite,
                 onFavoriteClick = onFavoriteClick,
-                onCompareClick = onCompareClick
+                onFavoriteLongClick = onFavoriteLongClick,
+                onCompareClick = onCompareClick,
             )
         }
         item {
@@ -411,12 +417,14 @@ private fun NewsArticleCard(article: NewsArticle) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CountryHeaderCard(
     country: Country,
     isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
-    onCompareClick: () -> Unit
+    onFavoriteLongClick: () -> Unit,
+    onCompareClick: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -487,7 +495,11 @@ private fun CountryHeaderCard(
                         .size(48.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.background)
-                        .clickable(role = Role.Button, onClick = onFavoriteClick),
+                        .combinedClickable(
+                            role = Role.Button,
+                            onClick = onFavoriteClick,
+                            onLongClick = onFavoriteLongClick
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

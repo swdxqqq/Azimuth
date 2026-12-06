@@ -4,7 +4,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,16 +24,18 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -67,7 +70,7 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
-    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
     val isDarkTheme = when (state.settings.theme) {
         AppTheme.SYSTEM -> isSystemInDarkTheme()
         AppTheme.LIGHT -> false
@@ -160,34 +163,40 @@ fun ProfileScreen(
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(10.dp))
-        ProfileSettingRow(
-            title = stringResource(R.string.language),
-            value = when (state.settings.language) {
-                AppLanguage.ENGLISH -> stringResource(R.string.english)
-                AppLanguage.RUSSIAN -> stringResource(R.string.russian)
-            },
-            onClick = { showLanguageDialog = true },
-            trailingContent = {
-                LanguageBadge(
-                    code = when (state.settings.language) {
-                        AppLanguage.ENGLISH -> "EN"
-                        AppLanguage.RUSSIAN -> "RU"
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column {
+                LanguagePreferenceRow(
+                    title = stringResource(R.string.language),
+                    value = when (state.settings.language) {
+                        AppLanguage.ENGLISH -> stringResource(R.string.english)
+                        AppLanguage.RUSSIAN -> stringResource(R.string.russian)
+                    },
+                    onClick = { showLanguageSheet = true }
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+                ThemePreferenceRow(
+                    title = stringResource(R.string.theme),
+                    value = currentThemeLabel,
+                    isDark = isDarkTheme,
+                    stateDescription = stringResource(
+                        if (isDarkTheme) R.string.theme_dark else R.string.theme_light
+                    ),
+                    onToggle = {
+                        viewModel.setTheme(if (isDarkTheme) AppTheme.LIGHT else AppTheme.DARK)
                     }
                 )
             }
-        )
-        Spacer(Modifier.height(10.dp))
-        ProfileThemeRow(
-            title = stringResource(R.string.theme),
-            value = currentThemeLabel,
-            isDark = isDarkTheme,
-            stateDescription = stringResource(
-                if (isDarkTheme) R.string.theme_dark else R.string.theme_light
-            ),
-            onToggle = {
-                viewModel.setTheme(if (isDarkTheme) AppTheme.LIGHT else AppTheme.DARK)
-            }
-        )
+        }
 
         Spacer(Modifier.weight(1f))
         state.error?.let { message ->
@@ -208,14 +217,17 @@ fun ProfileScreen(
             enabled = !state.isLoggingOut,
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError
-            )
+                containerColor = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.error,
+                disabledContainerColor = MaterialTheme.colorScheme.background,
+                disabledContentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
+            ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
         ) {
             if (state.isLoggingOut) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = MaterialTheme.colorScheme.error,
                     strokeWidth = 2.dp
                 )
             } else {
@@ -232,239 +244,178 @@ fun ProfileScreen(
         }
         Spacer(Modifier.height(16.dp))
     }
-    if (showLanguageDialog) {
-        AlertDialog(
-            onDismissRequest = { showLanguageDialog = false },
-            shape = RoundedCornerShape(26.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.language),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontFamily = nunitoFamily,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.choose_language),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFamily = nunitoSansFamily,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Normal
-                    )
-                }
+    if (showLanguageSheet) {
+        LanguageBottomSheet(
+            selectedLanguage = state.settings.language,
+            onSelect = { language ->
+                viewModel.setLanguage(language)
+                showLanguageSheet = false
             },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LanguageOption(
-                        code = "EN",
-                        label = stringResource(R.string.english),
-                        selected = state.settings.language == AppLanguage.ENGLISH,
-                        onClick = {
-                            viewModel.setLanguage(AppLanguage.ENGLISH)
-                            showLanguageDialog = false
-                        }
-                    )
-                    LanguageOption(
-                        code = "RU",
-                        label = stringResource(R.string.russian),
-                        selected = state.settings.language == AppLanguage.RUSSIAN,
-                        onClick = {
-                            viewModel.setLanguage(AppLanguage.RUSSIAN)
-                            showLanguageDialog = false
-                        }
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showLanguageDialog = false }) {
-                    Text(stringResource(R.string.close))
-                }
-            }
+            onDismiss = { showLanguageSheet = false }
         )
     }
 }
 
 @Composable
-private fun ProfileSettingRow(
+private fun LanguagePreferenceRow(
     title: String,
     value: String,
-    onClick: () -> Unit,
-    trailingContent: @Composable () -> Unit = {}
+    onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    Surface(
+    val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surface
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontFamily = nunitoSansFamily,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = value,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = nunitoSansFamily,
-                    fontSize = 12.sp
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            trailingContent()
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontFamily = nunitoSansFamily,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = value,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = nunitoSansFamily,
+                fontSize = 12.sp
+            )
         }
     }
 }
 
 @Composable
-private fun ProfileThemeRow(
+private fun ThemePreferenceRow(
     title: String,
     value: String,
     isDark: Boolean,
     stateDescription: String,
     onToggle: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontFamily = nunitoSansFamily,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = value,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = nunitoSansFamily,
+                fontSize = 12.sp
+            )
+        }
+        ThemeToggle(
+            isDark = isDark,
+            stateDescription = stateDescription,
+            onToggle = onToggle
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LanguageBottomSheet(
+    selectedLanguage: AppLanguage,
+    onSelect: (AppLanguage) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontFamily = nunitoSansFamily,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = value,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = nunitoSansFamily,
-                    fontSize = 12.sp
-                )
-            }
-            ThemeToggle(
-                isDark = isDark,
-                stateDescription = stateDescription,
-                onToggle = onToggle
+            Text(
+                text = stringResource(R.string.language),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontFamily = nunitoFamily,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.choose_language),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = nunitoSansFamily,
+                fontSize = 13.sp
+            )
+            Spacer(Modifier.height(16.dp))
+            LanguageOption(
+                label = stringResource(R.string.english),
+                selected = selectedLanguage == AppLanguage.ENGLISH,
+                onClick = { onSelect(AppLanguage.ENGLISH) }
+            )
+            LanguageOption(
+                label = stringResource(R.string.russian),
+                selected = selectedLanguage == AppLanguage.RUSSIAN,
+                onClick = { onSelect(AppLanguage.RUSSIAN) }
             )
         }
     }
 }
 
 @Composable
-private fun LanguageBadge(code: String) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-    ) {
-        Text(
-            text = code,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            color = MaterialTheme.colorScheme.primary,
-            fontFamily = nunitoFamily,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
 private fun LanguageOption(
-    code: String,
     label: String,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    Surface(
+    val shape = RoundedCornerShape(14.dp)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                else MaterialTheme.colorScheme.surface
+            )
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = onClick
-            ),
-        shape = shape,
-        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        else MaterialTheme.colorScheme.surface
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(
-                    width = 1.dp,
-                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                    else MaterialTheme.colorScheme.outlineVariant,
-                    shape = shape
-                )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                modifier = Modifier.size(42.dp),
-                shape = CircleShape,
-                color = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = code,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFamily = nunitoFamily,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Text(
-                text = label,
-                modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onSurface,
-                fontFamily = nunitoSansFamily,
-                fontSize = 15.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
             )
-            Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .border(
-                        width = 1.5.dp,
-                        color = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outline,
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (selected) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    )
-                }
-            }
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontFamily = nunitoSansFamily,
+            fontSize = 15.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+        )
+        if (selected) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
