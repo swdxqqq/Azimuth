@@ -130,4 +130,45 @@ class RecSysEngine:
         results = results.reset_index(drop=True)
         results.index += 1
         results["Confidence"] = self.get_confidence(prefs)
+        results = self._add_explanations(results, df, df_norm, keys, w, prefs)
         return results
+
+    def _add_explanations(
+        self,
+        results: pd.DataFrame,
+        df: pd.DataFrame,
+        df_norm: pd.DataFrame,
+        keys: List[str],
+        weights: Dict[str, float],
+        prefs: Dict[str, UserPreference],
+    ) -> pd.DataFrame:
+        """Attach per-country, per-priority explanations without changing scores.
+
+        The recommendation score is still calculated by ``recommend`` above. These
+        values are presentation data that expose the exact inputs used by the
+        existing calculation, rather than a second scoring implementation.
+        """
+        explained = results.copy()
+        explanations_by_country = {}
+        for index in explained.index:
+            country = explained.at[index, "Country"]
+            source_index = df.index[df["Country"] == country][0]
+            explanations_by_country[country] = [
+                {
+                    "metric_key": key,
+                    "group": CRITERIA[key].group,
+                    "raw_value": float(df.at[source_index, key]),
+                    "normalized_score": round(float(df_norm.at[source_index, key]) * 100.0, 2),
+                    "priority": int(prefs[key].priority),
+                    "weight": round(float(weights[key]), 6),
+                    "direction": CRITERIA[key].direction.value,
+                    "weighted_log_contribution": round(
+                        float(weights[key]) * float(np.log(max(float(df_norm.at[source_index, key]), self.config.epsilon))),
+                        6,
+                    ),
+                }
+                for key in keys
+            ]
+        explained["Explanations"] = explained["Country"].map(explanations_by_country)
+        explained["Temperature_Fit"] = explained["Temperature_Fit"].round(4)
+        return explained

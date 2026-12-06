@@ -135,6 +135,28 @@ class TestRecSysEngine(unittest.TestCase):
         results = self.engine.recommend(prefs, top_n=10)
         self.assertEqual(len(results), 10)
 
+    def test_11_recommendations_include_per_criterion_explanations(self):
+        prefs = self._make_equal_prefs(enabled_keys=["safety", "cost_of_living"])
+        prefs["safety"].priority = 8
+        self.engine._raw_df = pd.DataFrame({
+            "Country": ["A", "B"],
+            "safety": [80.0, 50.0],
+            "cost_of_living": [40.0, 70.0],
+        })
+
+        results = self.engine.recommend(prefs, top_n=2)
+
+        self.assertIn("Explanations", results.columns)
+        explanation = results.iloc[0]["Explanations"]
+        self.assertEqual({item["metric_key"] for item in explanation}, {"safety", "cost_of_living"})
+        safety = next(item for item in explanation if item["metric_key"] == "safety")
+        self.assertEqual(safety["priority"], 8)
+        self.assertGreater(safety["weight"], next(
+            item["weight"] for item in explanation if item["metric_key"] == "cost_of_living"
+        ))
+        self.assertGreaterEqual(safety["normalized_score"], 0.0)
+        self.assertLessEqual(safety["normalized_score"], 100.0)
+
 
 if __name__ == "__main__":
     unittest.main()

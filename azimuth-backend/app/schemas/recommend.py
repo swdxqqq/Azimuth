@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, field_validator, model_validator
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Any
 from datetime import datetime
 from app.recsys.config import CRITERIA, canonical_metric_key
 
@@ -35,12 +35,30 @@ class RecommendationRequest(BaseModel):
         return self
 
 
+class RecommendationCriterionExplanation(BaseModel):
+    metric_key: str
+    group: str
+    raw_value: float
+    normalized_score: float
+    priority: int
+    weight: float
+    direction: str
+    weighted_log_contribution: float
+
+
+class RecommendationExplanation(BaseModel):
+    criteria: List[RecommendationCriterionExplanation]
+    temperature: Optional[Dict[str, Any]] = None
+    summary: str
+
+
 class RecommendationItem(BaseModel):
     country_id: int
     name: str
     score: float
     breakdown: Dict[str, float]
     confidence: float
+    explanation: Optional[RecommendationExplanation] = None
 
 
 class RecommendationResponse(BaseModel):

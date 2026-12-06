@@ -1410,10 +1410,71 @@ components:
           type: number
           format: double
           description: Уверенность алгоритма (0-1)
+        explanation:
+          $ref: '#/components/schemas/RecommendationExplanation'
       required:
         - country_id
         - name
         - score
+
+    RecommendationCriterionExplanation:
+      type: object
+      properties:
+        metric_key:
+          type: string
+          description: Канонический ключ критерия
+        group:
+          type: string
+          description: Группа критерия
+        raw_value:
+          type: number
+          format: double
+          description: Исходное значение метрики страны
+        normalized_score:
+          type: number
+          format: double
+          description: Нормализованная оценка критерия от 0 до 100 с учётом направления
+        priority:
+          type: integer
+          description: Приоритет критерия пользователя
+        weight:
+          type: number
+          format: double
+          description: Нормализованный вес критерия в расчёте
+        direction:
+          type: string
+          enum: [higher, lower]
+        weighted_log_contribution:
+          type: number
+          format: double
+          description: Взвешенный вклад в логарифмический geometric mean
+      required:
+        - metric_key
+        - group
+        - raw_value
+        - normalized_score
+        - priority
+        - weight
+        - direction
+        - weighted_log_contribution
+
+    RecommendationExplanation:
+      type: object
+      properties:
+        criteria:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendationCriterionExplanation'
+        temperature:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Вклад предпочтения по температуре, если оно включено
+        summary:
+          type: string
+      required:
+        - criteria
+        - summary
 
     RecommendationResponse:
       type: object

@@ -32,13 +32,30 @@ def get_recommendations(request: RecommendationRequest, db: Session = Depends(ge
     for _, row in results.iterrows():
         country_name = row["Country"]
         country_id = country_id_map.get(country_name, 0)
-        
+        criteria = row.get("Explanations", [])
+        breakdown = {
+            criterion["metric_key"]: criterion["normalized_score"]
+            for criterion in criteria
+        }
+        temperature = None
+        if request.temperature_preference and request.temperature_preference.enabled:
+            temperature = {
+                "target": request.temperature_preference.target,
+                "fit": float(row.get("Temperature_Fit", 1.0)),
+                "weight": 0.08,
+            }
+
         recommendations.append(RecommendationItem(
             country_id=country_id,
             name=country_name,
             score=float(row["Final_Score"]),
-            breakdown={},
-            confidence=float(row.get("Confidence", 1.0))
+            breakdown=breakdown,
+            confidence=float(row.get("Confidence", 1.0)),
+            explanation={
+                "criteria": criteria,
+                "temperature": temperature,
+                "summary": "Calculated from the enabled priorities and their weights.",
+            },
         ))
 
     return RecommendationResponse(

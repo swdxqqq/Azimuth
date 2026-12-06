@@ -15,7 +15,14 @@ from app.recsys.config import (
     canonical_metric_key,
 )
 from app.recsys.engine import RecSysEngine
-from app.schemas.recommend import Preference, RecommendationRequest, TemperaturePreference
+from app.schemas.recommend import (
+    Preference,
+    RecommendationCriterionExplanation,
+    RecommendationExplanation,
+    RecommendationItem,
+    RecommendationRequest,
+    TemperaturePreference,
+)
 from app.services.recsys_adapter import RecSysAdapter
 
 
@@ -130,6 +137,33 @@ class TestRecommendationContract(unittest.TestCase):
         self.assertTrue(request.preferences[0].enabled)
         self.assertFalse(request.preferences[1].enabled)
         self.assertEqual(request.temperature_preference.target, 20.0)
+
+    def test_recommendation_response_accepts_detailed_explanation(self):
+        explanation = RecommendationExplanation(
+            criteria=[RecommendationCriterionExplanation(
+                metric_key="safety",
+                group="Safety & Health",
+                raw_value=82.5,
+                normalized_score=91.0,
+                priority=8,
+                weight=0.62,
+                direction="higher",
+                weighted_log_contribution=-0.059,
+            )],
+            temperature={"target": 20.0, "fit": 0.97, "weight": 0.08},
+            summary="Calculated from enabled priorities.",
+        )
+        item = RecommendationItem(
+            country_id=1,
+            name="Portugal",
+            score=84.3,
+            breakdown={"safety": 91.0},
+            confidence=1.0,
+            explanation=explanation,
+        )
+
+        self.assertEqual(item.explanation.criteria[0].priority, 8)
+        self.assertEqual(item.explanation.temperature["target"], 20.0)
 
     def test_backend_rejects_unknown_or_all_disabled_criteria(self):
         with self.assertRaises(ValidationError):
