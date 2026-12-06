@@ -44,6 +44,10 @@ class FavoriteFolderCreateRequest(BaseModel):
     name: constr(strip_whitespace=True, min_length=1, max_length=20)
 
 
+class FavoriteFolderUpdateRequest(BaseModel):
+    name: constr(strip_whitespace=True, min_length=1, max_length=20)
+
+
 class FavoriteFolderResponse(BaseModel):
     id: int
     name: str
@@ -59,3 +63,8 @@ class FavoriteFolderActionResponse(BaseModel):
     message: str
     folder_id: int
     country_id: int
+
+
+class FavoriteFolderDeleteResponse(BaseModel):
+    message: str
+    folder_id: int

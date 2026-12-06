@@ -15,9 +15,11 @@ from app.schemas.user import (
     FavoriteItem,
     UserProfileResponse,
     FavoriteFolderCreateRequest,
+    FavoriteFolderUpdateRequest,
     FavoriteFolderResponse,
     FavoriteFoldersResponse,
     FavoriteFolderActionResponse,
+    FavoriteFolderDeleteResponse,
 )
 
 router = APIRouter(prefix="/user", tags=["User"])
@@ -244,6 +246,67 @@ def create_favorite_folder(
     db.commit()
     db.refresh(folder)
     return FavoriteFolderResponse(id=folder.id, name=folder.name, countries=[], total=0)
+
+
+@router.put("/folders/{folder_id}", response_model=FavoriteFolderResponse)
+def update_favorite_folder(
+    folder_id: int,
+    request: FavoriteFolderUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if folder_id == 0:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="System favorites cannot be renamed")
+    folder = db.query(FavoriteFolder).filter(
+        FavoriteFolder.id == folder_id,
+        FavoriteFolder.user_id == current_user.id,
+    ).first()
+    if not folder:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
+    duplicate = db.query(FavoriteFolder).filter(
+        FavoriteFolder.user_id == current_user.id,
+        FavoriteFolder.name == request.name,
+        FavoriteFolder.id != folder_id,
+    ).first()
+    if duplicate:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A folder with this name already exists")
+
+    folder.name = request.name
+    db.commit()
+    db.refresh(folder)
+    memberships = (
+        db.query(FavoriteFolderCountry, Country)
+        .join(Country, Country.id == FavoriteFolderCountry.country_id)
+        .filter(FavoriteFolderCountry.folder_id == folder_id)
+        .order_by(FavoriteFolderCountry.created_at.desc())
+        .all()
+    )
+    countries = [_favorite_item(country, membership.created_at) for membership, country in memberships]
+    return FavoriteFolderResponse(
+        id=folder.id,
+        name=folder.name,
+        countries=countries,
+        total=len(countries),
+    )
+
+
+@router.delete("/folders/{folder_id}", response_model=FavoriteFolderDeleteResponse)
+def delete_favorite_folder(
+    folder_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if folder_id == 0:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="System favorites cannot be deleted")
+    folder = db.query(FavoriteFolder).filter(
+        FavoriteFolder.id == folder_id,
+        FavoriteFolder.user_id == current_user.id,
+    ).first()
+    if not folder:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
+    db.delete(folder)
+    db.commit()
+    return FavoriteFolderDeleteResponse(message="Folder deleted", folder_id=folder_id)
 
 
 @router.post(

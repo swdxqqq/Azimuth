@@ -12,13 +12,15 @@ from sqlalchemy.orm import sessionmaker
 from app.api.user import (
     add_country_to_folder,
     create_favorite_folder,
+    delete_favorite_folder,
     get_favorite_folders,
     remove_country_from_folder,
+    update_favorite_folder,
 )
 from app.database import Base
 from app.models.country import Country
-from app.models.user import FavoriteCountry, User
-from app.schemas.user import FavoriteFolderCreateRequest
+from app.models.user import FavoriteCountry, FavoriteFolder, FavoriteFolderCountry, User
+from app.schemas.user import FavoriteFolderCreateRequest, FavoriteFolderUpdateRequest
 
 
 def _load_migration():
@@ -123,3 +125,62 @@ class FavoriteFolderTests(unittest.TestCase):
 
         remove_country_from_folder(0, self.country.id, self.user, self.session)
         self.assertEqual(self.session.query(FavoriteCountry).count(), 0)
+
+    def test_custom_folder_can_be_renamed_and_deleted_by_owner(self):
+        folder = create_favorite_folder(
+            FavoriteFolderCreateRequest(name="Travel"),
+            self.user,
+            self.session,
+        )
+        add_country_to_folder(folder.id, self.country.id, self.user, self.session)
+
+        renamed = update_favorite_folder(
+            folder.id,
+            FavoriteFolderUpdateRequest(name="  Family  "),
+            self.user,
+            self.session,
+        )
+        self.assertEqual(renamed.name, "Family")
+        self.assertEqual(renamed.total, 1)
+
+        with self.assertRaises(HTTPException) as error:
+            delete_favorite_folder(folder.id, self.other_user, self.session)
+        self.assertEqual(error.exception.status_code, 404)
+
+        deleted = delete_favorite_folder(folder.id, self.user, self.session)
+        self.assertEqual(deleted.folder_id, folder.id)
+        self.assertEqual(self.session.query(FavoriteFolder).count(), 0)
+        self.assertEqual(self.session.query(FavoriteFolderCountry).count(), 0)
+
+    def test_folder_name_update_rejects_duplicate_and_system_folder(self):
+        first = create_favorite_folder(
+            FavoriteFolderCreateRequest(name="First"),
+            self.user,
+            self.session,
+        )
+        create_favorite_folder(
+            FavoriteFolderCreateRequest(name="Second"),
+            self.user,
+            self.session,
+        )
+        with self.assertRaises(HTTPException) as duplicate_error:
+            update_favorite_folder(
+                first.id,
+                FavoriteFolderUpdateRequest(name="Second"),
+                self.user,
+                self.session,
+            )
+        self.assertEqual(duplicate_error.exception.status_code, 409)
+
+        with self.assertRaises(HTTPException) as system_error:
+            update_favorite_folder(
+                0,
+                FavoriteFolderUpdateRequest(name="Changed"),
+                self.user,
+                self.session,
+            )
+        self.assertEqual(system_error.exception.status_code, 400)
+
+        with self.assertRaises(HTTPException) as delete_system_error:
+            delete_favorite_folder(0, self.user, self.session)
+        self.assertEqual(delete_system_error.exception.status_code, 400)
