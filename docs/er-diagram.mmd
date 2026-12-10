@@ -1,0 +1,87 @@
+erDiagram
+    Country ||--o{ Metric : has
+    Country ||--o{ EconomicIndicator : has
+    Country ||--o{ NewsArticle : has
+    Country ||--o{ FavoriteCountry : favorited_in
+    Country ||--o{ FavoriteFolderCountry : grouped_in
+    User ||--o{ UserPreference : sets
+    User ||--o{ FavoriteCountry : adds
+    User ||--o{ FavoriteFolder : creates
+    FavoriteFolder ||--o{ FavoriteFolderCountry : contains
+
+    Country {
+        int id PK
+        string name UK
+        string code UK "ISO2"
+        string capital
+        string region
+        string flag_url
+        float latitude
+        float longitude
+        bigint population
+        json languages
+        string timezone
+        datetime news_cache_fetched_at
+        datetime created_at
+        datetime updated_at
+    }
+    Metric {
+        int id PK
+        int country_id FK
+        int year
+        string metric_type
+        float value
+        string source "Numbeo, Open-Meteo Archive, UNDP HDI"
+        datetime updated_at
+    }
+    EconomicIndicator {
+        int id PK
+        int country_id FK
+        int year
+        string indicator_type "gdp_per_capita, inflation, unemployment"
+        float value
+        string source "IMF WEO 2020-2025"
+        datetime updated_at
+    }
+    NewsArticle {
+        int id PK
+        int country_id FK
+        string title
+        string description
+        string url
+        string language
+        string category
+        datetime published_at
+        string source
+    }
+    User {
+        int id PK
+        string email UK
+        string password_hash "bcrypt"
+        datetime created_at
+        datetime last_login
+    }
+    UserPreference {
+        int id PK
+        int user_id FK
+        string metric_type "уникально вместе с user_id"
+        int priority "1-10"
+        boolean enabled
+    }
+    FavoriteCountry {
+        int id PK
+        int user_id FK "уникально вместе с country_id"
+        int country_id FK
+        datetime created_at
+    }
+    FavoriteFolder {
+        int id PK
+        int user_id FK "cascade"
+        string name "до 20 симв., уникально для пользователя"
+        datetime created_at
+    }
+    FavoriteFolderCountry {
+        int folder_id PK, FK
+        int country_id PK, FK
+        datetime created_at
+    }

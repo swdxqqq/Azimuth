@@ -5,27 +5,29 @@ info:
     REST API для платформы Azimuth — анализ и сравнение стран для выбора места проживания.
     
     ## Архитектура
-    - **База данных**: PostgreSQL на Fly.io (основное хранилище)
-    - **Клиент**: Android приложение с локальной БД Room для офлайн-режима
+    - **База данных**: PostgreSQL (основное хранилище)
+    - **Клиент**: Android приложение; список стран, избранное и папки кэшируются в Room
     - **Аутентификация**: JWT токены для защищённых эндпоинтов
-    - **Внешние API**: World Bank, Currents API, Frankfurter
+    - **Внешние API**: IMF WEO, Currents API, Frankfurter
     
     ## Endpoints
-    - **Публичные** (без авторизации): страны, метрики, рекомендации
-    - **Защищённые** (требуют JWT): пользовательские данные, избранное
+    - **Публичные** (без авторизации): страны, детали страны, рекомендации, поиск похожих стран
+    - **Защищённые** (требуют JWT): профиль, пользовательские предпочтения, избранное и папки
     
     ## Оффлайн-режим
-    Мобильное приложение хранит базовые данные (страны, флаги, столицы) локально в Room.
-    При отсутствии интернета доступны избранные страны и пользовательские настройки.
-    Детальная информация (метрики, новости, экономика) требует интернет-соединения.
+    Мобильное приложение кэширует список стран, избранные страны и папки в Room.
+    При отсутствии интернета доступны кэшированные списки каталога и избранного.
+    Детальная информация о стране, новости, экономические показатели, рекомендации
+    и поиск похожих стран требуют интернет-соединения. Пользовательские предпочтения
+    хранятся только на сервере.
   version: 1.0.0
   contact:
     name: Azimuth Team
     email: support@azimuth.app
 
 servers:
-  - url: https://azimuth-api.fly.dev/api/v1
-    description: Production (Fly.io)
+  - url: https://azimuth-5rph.onrender.com/api/v1
+    description: Production (Render; базовый URL настроен в мобильном приложении)
   - url: http://localhost:8000/api/v1
     description: Local development
 
@@ -73,13 +75,13 @@ paths:
           description: Фильтр по региону
           schema:
             type: string
-            enum: [Europe, Asia, Americas, Africa, Oceania]
+            enum: [Europe, Asia, North America, South America, Africa, Oceania]
         - name: sort_by
           in: query
-          description: Поле для сортировки
+          description: Поле для сортировки (поддерживается сортировка по названию)
           schema:
             type: string
-            enum: [name, cost_of_living, safety, healthcare, quality_of_life]
+            enum: [name]
             default: name
         - name: order
           in: query
@@ -98,17 +100,16 @@ paths:
               example:
                 countries:
                   - id: 1
-                    name: Germany
-                    code: DE
-                    capital: Berlin
+                    name: Switzerland
+                    code: CH
+                    capital: Bern
                     region: Europe
-                    flag_url: https://flagsapi.com/DE.png
+                    flag_url: /assets/flags/CH - Switzerland.svg
                     metrics:
-                      cost_of_living: 65.4
-                      safety: 58.2
-                      healthcare: 76.8
-                      quality_of_life: 85.3
-                      hdi: 0.959
+                      cost_of_living: 110.7
+                      safety: 72.6
+                      healthcare: 71.2
+                      hdi: 0.970
                 total: 88
                 page: 1
                 limit: 20
@@ -168,30 +169,33 @@ paths:
                 $ref: '#/components/schemas/CountryDetailResponse'
               example:
                 id: 1
-                name: Germany
-                code: DE
-                capital: Berlin
+                name: Switzerland
+                code: CH
+                capital: Bern
                 region: Europe
-                flag_url: https://flagsapi.com/DE.png
-                latitude: 52.5200
-                longitude: 13.4050
-                population: 84552267
+                flag_url: /assets/flags/CH - Switzerland.svg
+                latitude: 0.0
+                longitude: 0.0
+                population: 9007798
                 languages:
                   - German
-                timezone: Europe/Berlin
+                  - Italian
+                  - French
+                  - Romansh
+                timezone: Europe/Zurich
                 metrics:
-                  cost_of_living: 65.4
-                  rent_index: 42.3
-                  safety: 58.2
-                  healthcare: 76.8
-                  cleanliness: 35.6
-                  quality_of_life: 85.3
-                  hdi: 0.959
-                  climate: 72.1
-                  purchasing_power: 98.5
-                  property_price_to_income: 12.4
-                  visa_score: 173
-                  internet_speed: 45.2
+                  cost_of_living: 110.7
+                  rent_index: 51.5
+                  safety: 72.6
+                  healthcare: 71.2
+                  cleanliness: 24.3
+                  hdi: 0.970
+                  climate: 47.5
+                  purchasing_power: 170.6
+                  property_price_to_income: 11.4
+                  visa_score: 185
+                  internet_speed: 292.56
+                  traffic: 125.9
                 economic_indicators:
                   gdp_per_capita:
                     value: 48690
@@ -206,9 +210,9 @@ paths:
                     year: 2025
                     source: IMF WEO
                 news:
-                  - title: Germany economy grows 2.5% in Q4
+                  - title: Switzerland economy grows 2.5% in Q4
                     description: Economic growth exceeds expectations...
-                    url: https://news.com/germany-economy
+                    url: https://news.com/switzerland-economy
                     category: economy
                     published_at: "2026-11-08T10:30:00+00:00"
                     source: Reuters
