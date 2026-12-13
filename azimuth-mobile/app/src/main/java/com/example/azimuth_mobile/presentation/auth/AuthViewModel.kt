@@ -1,6 +1,5 @@
 package com.example.azimuth_mobile.presentation.auth
 
-import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.azimuth_mobile.R
@@ -51,7 +50,7 @@ class AuthViewModel @Inject constructor(
         if (form.isLoading || isSubmitting) return
 
         val email = form.email.trim()
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+        if (!EMAIL_REGEX.matches(email)) {
             _uiState.update { it.copy(error = R.string.auth_invalid_email) }
             return
         }
@@ -96,5 +95,9 @@ class AuthViewModel @Inject constructor(
                 isSubmitting = false
             }
         }
+    }
+
+    private companion object {
+        val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
     }
 }
