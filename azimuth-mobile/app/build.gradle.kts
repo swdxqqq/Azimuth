@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.kover)
+    id("org.jetbrains.kotlin.kapt")
 }
 
 android {
@@ -19,10 +20,18 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.example.azimuth_mobile.HiltTestRunner"
         ksp {
             arg("dagger.hilt.android.internal.disableAndroidSuperclassValidation", "true")
         }
+    }
+
+    // KSP1 не поддерживает обработку @TestInstallIn из androidTest (NonExistentClass
+    // в ModuleProcessingStep): процессоры наследуются от main-конфигурации KSP.
+    // Для androidTest Hilt-компонент теста генерирует kapt (kaptAndroidTest),
+    // поэтому KSP-задачи androidTest отключаются.
+    tasks.matching { it.name.startsWith("ksp") && it.name.endsWith("AndroidTestKotlin") }.configureEach {
+        enabled = false
     }
 
     buildTypes {
@@ -65,6 +74,10 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.hilt.android.testing)
+    kaptAndroidTest(libs.hilt.android.testing)
+    kaptAndroidTest(libs.hilt.compiler)
+    androidTestImplementation(libs.uiautomator)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
