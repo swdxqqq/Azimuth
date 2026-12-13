@@ -19,6 +19,7 @@ from app.services.country_reference import (
     load_reference_data,
 )
 from app.services.country_metrics import QUALITY_OF_LIFE_SOURCE, calculate_quality_of_life
+from app.data_collection.capital_coordinates import CAPITAL_COORDINATES
 
 FLAG_ASSETS_DIR = Path(__file__).resolve().parent / "assets" / "flags"
 FLAG_ASSET_FILENAMES = {
@@ -113,6 +114,7 @@ def import_metrics_for_year(
             raise ValueError(f"No ISO2 country code configured for {country_name!r}")
 
         country = countries_by_name.get(country_name)
+        coordinates = CAPITAL_COORDINATES.get(country_name)
         if country is None:
             reference = get_country_reference(
                 country_name,
@@ -126,8 +128,8 @@ def import_metrics_for_year(
                 capital=capitals.get(country_name, "Unknown"),
                 region=_country_region(country_name),
                 flag_url=get_flag_url(code, country_name),
-                latitude=0.0,
-                longitude=0.0,
+                latitude=coordinates[0] if coordinates else 0.0,
+                longitude=coordinates[1] if coordinates else 0.0,
                 population=reference["population"],
                 languages=reference["languages"],
                 timezone=reference["timezone"],
@@ -136,6 +138,10 @@ def import_metrics_for_year(
             db.flush()
             countries_by_name[country_name] = country
             new_country_count += 1
+        elif coordinates and (
+            country.latitude != coordinates[0] or country.longitude != coordinates[1]
+        ):
+            country.latitude, country.longitude = coordinates
 
         metric_values = {}
         for metric_type, csv_column in metric_mapping.items():

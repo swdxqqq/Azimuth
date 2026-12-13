@@ -76,7 +76,7 @@ paths:
             enum: [Europe, Asia, Americas, Africa, Oceania]
         - name: sort_by
           in: query
-          description: Поле для сортировки
+          description: Поле для сортировки; показатели сортируются по значению активного года, страны без значения идут в конце
           schema:
             type: string
             enum: [name, cost_of_living, safety, healthcare, quality_of_life]

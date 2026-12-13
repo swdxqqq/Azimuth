@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, timezone
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import (
@@ -21,6 +21,7 @@ from app.schemas.user import (
     FavoriteFolderActionResponse,
     FavoriteFolderDeleteResponse,
 )
+from app.schemas.recommend import TemperaturePreference
 
 router = APIRouter(prefix="/user", tags=["User"])
 
@@ -48,7 +49,13 @@ def get_preferences(
     db: Session = Depends(get_db)
 ):
     prefs = db.query(UserPreference).filter(UserPreference.user_id == current_user.id).all()
-    
+    temperature_preference = None
+    if current_user.temperature_enabled is not None and current_user.temperature_target is not None:
+        temperature_preference = TemperaturePreference(
+            target=current_user.temperature_target,
+            enabled=current_user.temperature_enabled,
+        )
+
     return PreferencesResponse(
         preferences=[
             {
@@ -58,8 +65,8 @@ def get_preferences(
             }
             for p in prefs
         ],
-        temperature_preference=None,
-        updated_at=None
+        temperature_preference=temperature_preference,
+        updated_at=current_user.preferences_updated_at
     )
 
 
@@ -80,12 +87,21 @@ def update_preferences(
         )
         db.add(user_pref)
     
+    if request.temperature_preference is None:
+        current_user.temperature_target = None
+        current_user.temperature_enabled = None
+    else:
+        current_user.temperature_target = request.temperature_preference.target
+        current_user.temperature_enabled = request.temperature_preference.enabled
+    current_user.preferences_updated_at = datetime.now(timezone.utc)
+
     db.commit()
+    db.refresh(current_user)
     
     return PreferencesResponse(
         preferences=request.preferences,
         temperature_preference=request.temperature_preference,
-        updated_at=datetime.utcnow()
+        updated_at=current_user.preferences_updated_at
     )
 
 

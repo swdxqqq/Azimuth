@@ -12,6 +12,10 @@ from app.services.similarity import find_similar_countries
 
 router = APIRouter(prefix="/countries", tags=["Countries"])
 
+METRIC_SORT_KEYS = ("cost_of_living", "safety", "healthcare", "quality_of_life")
+SORT_KEYS = ("name",) + METRIC_SORT_KEYS
+ORDER_VALUES = ("asc", "desc")
+
 
 @router.post("/similarity", response_model=CountrySimilarityResponse)
 def get_similar_countries(
@@ -35,17 +39,39 @@ def get_countries(
     db: Session = Depends(get_db)
 ):
     query = db.query(Country)
-    
+
+    if sort_by not in SORT_KEYS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Unsupported sort_by {sort_by!r}. Allowed values: {list(SORT_KEYS)}",
+        )
+    if order not in ORDER_VALUES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Unsupported order {order!r}. Allowed values: {list(ORDER_VALUES)}",
+        )
+
     if region:
         query = query.filter(Country.region == region)
     
     total = query.count()
     
     if sort_by == "name":
-        if order == "desc":
-            query = query.order_by(Country.name.desc())
-        else:
-            query = query.order_by(Country.name.asc())
+        query = query.order_by(
+            Country.name.desc() if order == "desc" else Country.name.asc()
+        )
+    else:
+        metric_value = (
+            db.query(Metric.value)
+            .filter(
+                Metric.country_id == Country.id,
+                Metric.year == ACTIVE_METRICS_YEAR,
+                Metric.metric_type == sort_by,
+            )
+            .scalar_subquery()
+        )
+        metric_order = metric_value.desc() if order == "desc" else metric_value.asc()
+        query = query.order_by(metric_order.nullslast(), Country.name.asc())
     
     countries = query.offset((page - 1) * limit).limit(limit).all()
     metric_ranks = get_global_metric_ranks(db, year=ACTIVE_METRICS_YEAR)
