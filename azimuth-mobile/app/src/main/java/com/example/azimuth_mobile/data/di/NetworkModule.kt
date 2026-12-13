@@ -27,10 +27,14 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Singleton
 
+/**
+ * Hilt-модуль сетевого слоя: OkHttp, Retrofit и API backend.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
+    /** Создаёт OkHttp-клиент с авторизацией и логированием запросов. */
     @Provides
     @Singleton
     fun provideOkHttpClient(
@@ -54,6 +58,7 @@ object NetworkModule {
             .build()
     }
 
+    /** Создаёт Retrofit с базовым URL backend и Gson-конвертером. */
     @Provides
     @Singleton
     fun provideRetrofit(client: OkHttpClient): Retrofit {
@@ -64,6 +69,7 @@ object NetworkModule {
             .build()
     }
 
+    /** Создаёт реализацию [AzimuthApi] на основе Retrofit. */
     @Provides
     @Singleton
     fun provideAzimuthApi(retrofit: Retrofit): AzimuthApi {
@@ -71,26 +77,34 @@ object NetworkModule {
     }
 }
 
+/**
+ * Hilt-модуль, связывающий доменные репозитории с их реализациями.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
 
+    /** Связывает [CountryRepository] с [CountryRepositoryImpl]. */
     @Binds
     @Singleton
     abstract fun bindCountryRepository(impl: CountryRepositoryImpl): CountryRepository
 
+    /** Связывает [RecommendationRepository] с [RecommendationRepositoryImpl]. */
     @Binds
     @Singleton
     abstract fun bindRecommendationRepository(impl: RecommendationRepositoryImpl): RecommendationRepository
 
+    /** Связывает [UserRepository] с [UserRepositoryImpl]. */
     @Binds
     @Singleton
     abstract fun bindUserRepository(impl: UserRepositoryImpl): UserRepository
 
+    /** Связывает [AuthRepository] с [AuthRepositoryImpl]. */
     @Binds
     @Singleton
     abstract fun bindAuthRepository(impl: AuthRepositoryImpl): AuthRepository
 
+    /** Связывает [DataRepository] с [DataRepositoryImpl]. */
     @Binds
     @Singleton
     abstract fun bindDataRepository(impl: DataRepositoryImpl): DataRepository

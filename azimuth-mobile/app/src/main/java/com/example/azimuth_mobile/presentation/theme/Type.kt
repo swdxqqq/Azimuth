@@ -8,17 +8,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.azimuth_mobile.R
 
+/** Семейство шрифтов Nunito для заголовков и акцентного текста. */
 val nunitoFamily = FontFamily(
     Font(R.font.nunito_semibold, FontWeight.SemiBold),
     Font(R.font.nunito_bold, FontWeight.Bold),
     Font(R.font.nunito_extrabold, FontWeight.ExtraBold)
 )
 
+/** Семейство шрифтов Nunito Sans для основного текста. */
 val nunitoSansFamily = FontFamily(
     Font(R.font.nunito_sans, FontWeight.Normal),
     Font(R.font.nunito_sans_medium, FontWeight.Medium)
 )
 
+/** Типографика приложения Azimuth на основе Nunito и Nunito Sans. */
 val AzimuthTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = nunitoFamily,

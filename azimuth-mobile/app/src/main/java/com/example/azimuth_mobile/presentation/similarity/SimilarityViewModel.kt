@@ -6,8 +6,6 @@ import com.example.azimuth_mobile.domain.model.CountrySimilarityResult
 import com.example.azimuth_mobile.domain.usecase.FindSimilarCountriesUseCase
 import com.example.azimuth_mobile.domain.usecase.GetCurrentCountryCodeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +13,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
 
+/** Ошибки загрузки похожих стран, отображаемые на экране сходства. */
 enum class SimilarityError {
     LOCATION_PERMISSION,
     LOCATION_UNAVAILABLE,
@@ -24,21 +25,26 @@ enum class SimilarityError {
     GENERAL
 }
 
+/** Состояние экрана похожих стран: загрузка, результат сравнения или ошибка. */
 data class SimilarityUiState(
     val isLoading: Boolean = false,
     val result: CountrySimilarityResult? = null,
     val error: SimilarityError? = null
 )
 
+/** ViewModel экрана похожих стран: ищет сходство по коду страны или текущей геолокации. */
 @HiltViewModel
 class SimilarityViewModel @Inject constructor(
     private val findSimilarCountries: FindSimilarCountriesUseCase,
     private val getCurrentCountryCode: GetCurrentCountryCodeUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SimilarityUiState())
+
+    /** Поток состояния экрана для подписки из UI. */
     val uiState = _uiState.asStateFlow()
     private var loadJob: Job? = null
 
+    /** Загружает похожие страны для указанного кода страны, отменяя предыдущий запрос. */
     fun loadCountry(countryCode: String) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -47,6 +53,7 @@ class SimilarityViewModel @Inject constructor(
         }
     }
 
+    /** Определяет текущую страну по геолокации и загружает похожие на неё страны. */
     fun loadCurrentCountry() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -69,6 +76,7 @@ class SimilarityViewModel @Inject constructor(
         }
     }
 
+    /** Фиксирует отказ пользователя в разрешении на геолокацию в состоянии экрана. */
     fun onLocationPermissionDenied() {
         _uiState.update {
             it.copy(isLoading = false, result = null, error = SimilarityError.LOCATION_PERMISSION)

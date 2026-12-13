@@ -40,6 +40,10 @@ private val DarkColorScheme = darkColorScheme(
     outline = DarkBorder
 )
 
+/**
+ * Применяет тему Azimuth: цветовую схему (динамическую или собственную) с анимацией
+ * перехода между светлым и тёмным режимом и типографику приложения.
+ */
 @Composable
 fun AzimuthmobileTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

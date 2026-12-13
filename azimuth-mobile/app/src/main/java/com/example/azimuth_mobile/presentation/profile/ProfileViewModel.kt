@@ -10,14 +10,15 @@ import com.example.azimuth_mobile.domain.model.AppTheme
 import com.example.azimuth_mobile.domain.repository.AppSettingsRepository
 import com.example.azimuth_mobile.domain.usecase.GetCurrentUserEmailUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+/** Состояние экрана профиля: email, настройки, процесс выхода и ошибки. */
 data class ProfileUiState(
     val email: String? = null,
     val isLoading: Boolean = true,
@@ -27,6 +28,7 @@ data class ProfileUiState(
     val error: Int? = null
 )
 
+/** ViewModel профиля: загружает email пользователя, хранит настройки и выполняет выход. */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val tokenStore: AuthTokenStore,
@@ -34,6 +36,8 @@ class ProfileViewModel @Inject constructor(
     private val appSettingsRepository: AppSettingsRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ProfileUiState())
+
+    /** Поток состояния профиля для подписки из UI. */
     val uiState = _uiState.asStateFlow()
 
     init {
@@ -55,14 +59,17 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    /** Сохраняет выбранный язык интерфейса. */
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch { appSettingsRepository.setLanguage(language) }
     }
 
+    /** Сохраняет выбранную тему оформления. */
     fun setTheme(theme: AppTheme) {
         viewModelScope.launch { appSettingsRepository.setTheme(theme) }
     }
 
+    /** Очищает сессию и сообщает о завершении выхода через состояние. */
     fun logout() {
         if (_uiState.value.isLoggingOut) return
         viewModelScope.launch {

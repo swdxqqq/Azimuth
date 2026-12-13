@@ -26,12 +26,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -39,6 +39,7 @@ import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 
+/** Экран входа и регистрации с валидацией формы и переходом после успешной авторизации. */
 @Composable
 fun AuthScreen(
     onBack: () -> Unit,

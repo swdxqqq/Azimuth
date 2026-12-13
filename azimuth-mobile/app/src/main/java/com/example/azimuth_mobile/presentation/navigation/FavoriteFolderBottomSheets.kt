@@ -257,8 +257,11 @@ internal fun FavoriteFolderEditorBottomSheet(
                             Icon(
                                 painter = painterResource(R.drawable.ic_check),
                                 contentDescription = stringResource(
-                                    if (onDelete == null) R.string.create_favorites_folder
-                                    else R.string.save_folder_changes
+                                    if (onDelete == null) {
+                                        R.string.create_favorites_folder
+                                    } else {
+                                        R.string.save_folder_changes
+                                    }
                                 ),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(24.dp)

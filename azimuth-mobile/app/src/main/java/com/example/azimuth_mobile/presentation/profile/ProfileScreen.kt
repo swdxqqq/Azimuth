@@ -7,12 +7,11 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -32,9 +31,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -53,15 +52,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +76,7 @@ import com.example.azimuth_mobile.presentation.theme.ThemeTransitionDurationMill
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 
+/** Экран профиля: email аккаунта, выбор языка и темы, разрешение геолокации и выход. */
 @Composable
 fun ProfileScreen(
     onBack: () -> Unit,
@@ -103,7 +103,7 @@ fun ProfileScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasLocationPermission =
                     context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                        PackageManager.PERMISSION_GRANTED
+                    PackageManager.PERMISSION_GRANTED
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -254,8 +254,11 @@ fun ProfileScreen(
                 LocationPreferenceRow(
                     title = stringResource(R.string.current_location),
                     value = stringResource(
-                        if (hasLocationPermission) R.string.location_permission_enabled
-                        else R.string.location_permission_not_enabled
+                        if (hasLocationPermission) {
+                            R.string.location_permission_enabled
+                        } else {
+                            R.string.location_permission_not_enabled
+                        }
                     ),
                     isEnabled = hasLocationPermission,
                     onClick = {
@@ -434,8 +437,11 @@ private fun LocationPreferenceRow(
             )
             Text(
                 value,
-                color = if (isEnabled) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.error,
+                color = if (isEnabled) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
                 fontFamily = nunitoSansFamily,
                 fontSize = 12.sp
             )
@@ -505,8 +511,11 @@ private fun LanguageOption(
             .fillMaxWidth()
             .clip(shape)
             .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                else MaterialTheme.colorScheme.surface
+                if (selected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                }
             )
             .selectable(
                 selected = selected,
@@ -580,15 +589,21 @@ private fun ThemeToggle(
                 painter = painterResource(R.drawable.ic_sun),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.onPrimary
+                tint = if (isDark) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onPrimary
+                }
             )
             Icon(
                 painter = painterResource(R.drawable.ic_moon),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = if (isDark) MaterialTheme.colorScheme.onPrimary
-                else MaterialTheme.colorScheme.onSurfaceVariant
+                tint = if (isDark) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
         }
     }

@@ -34,7 +34,6 @@ import com.example.azimuth_mobile.domain.usecase.UpdateFavoriteFolderUseCase
 import com.example.azimuth_mobile.domain.usecase.UpdatePreferencesUseCase
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test

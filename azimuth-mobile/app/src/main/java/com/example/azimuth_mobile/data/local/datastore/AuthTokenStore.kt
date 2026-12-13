@@ -11,10 +11,14 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Хранит токен доступа и данные сессии пользователя в DataStore.
+ */
 @Singleton
 class AuthTokenStore @Inject constructor(
     private val dataStore: DataStore<Preferences>
 ) {
+    /** Сохраняет токен, email и вычисленный срок действия сессии. */
     suspend fun save(token: AuthToken, email: String) {
         dataStore.edit { preferences ->
             preferences[ACCESS_TOKEN] = token.accessToken
@@ -25,6 +29,7 @@ class AuthTokenStore @Inject constructor(
         }
     }
 
+    /** Возвращает заголовок Authorization ("Bearer ...") или null, если сессия истекла. */
     suspend fun getAuthorizationHeader(): String? {
         val preferences = dataStore.data.first()
         val accessToken = preferences[ACCESS_TOKEN]
@@ -40,6 +45,7 @@ class AuthTokenStore @Inject constructor(
         return "Bearer $accessToken"
     }
 
+    /** Проверяет, что токен существует и не истёк; иначе очищает сессию. */
     suspend fun hasValidSession(): Boolean {
         val preferences = dataStore.data.first()
         val accessToken = preferences[ACCESS_TOKEN]
@@ -51,6 +57,7 @@ class AuthTokenStore @Inject constructor(
         return isValid
     }
 
+    /** Очищает сохранённую сессию. */
     suspend fun clear() {
         dataStore.edit { preferences ->
             preferences.remove(ACCESS_TOKEN)
@@ -61,14 +68,18 @@ class AuthTokenStore @Inject constructor(
         }
     }
 
+    /** Возвращает идентификатор пользователя из сессии. */
     suspend fun getUserId(): Int? = dataStore.data.first()[USER_ID]
 
+    /** Возвращает email пользователя из сессии. */
     suspend fun getEmail(): String? = dataStore.data.first()[EMAIL]
 
+    /** Обновляет сохранённый email пользователя. */
     suspend fun saveEmail(email: String) {
         dataStore.edit { preferences -> preferences[EMAIL] = email }
     }
 
+    /** Ключи DataStore для хранения сессии. */
     companion object {
         private val ACCESS_TOKEN = stringPreferencesKey("access_token")
         private val TOKEN_TYPE = stringPreferencesKey("token_type")

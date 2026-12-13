@@ -17,9 +17,13 @@ import javax.inject.Singleton
 
 private val Context.settingsDataStore by preferencesDataStore(name = "azimuth_settings")
 
+/**
+ * Hilt-модуль, предоставляющий DataStore для настроек приложения.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object AppSettingsDataStoreModule {
+    /** Создаёт DataStore с настройками приложения. */
     @Provides
     @Singleton
     @Named("app_settings")
@@ -28,9 +32,13 @@ object AppSettingsDataStoreModule {
     ): DataStore<Preferences> = context.settingsDataStore
 }
 
+/**
+ * Hilt-модуль, связывающий [AppSettingsRepository] с реализацией [AppSettingsDataStore].
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AppSettingsRepositoryModule {
+    /** Предоставляет [AppSettingsDataStore] как реализацию [AppSettingsRepository]. */
     @Binds
     @Singleton
     abstract fun bindAppSettingsRepository(

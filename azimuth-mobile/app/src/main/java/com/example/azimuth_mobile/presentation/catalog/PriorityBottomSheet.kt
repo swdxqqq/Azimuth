@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,10 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,13 +40,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.azimuth_mobile.presentation.theme.nunitoFamily
-import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
+import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.model.Preference
 import com.example.azimuth_mobile.domain.model.TemperaturePreference
-import com.example.azimuth_mobile.R
+import com.example.azimuth_mobile.presentation.theme.nunitoFamily
+import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 import kotlin.math.roundToInt
 
+/** Критерий приоритета, настраиваемый ползунком. */
 private data class PriorityCriterion(
     val metric: String
 )
@@ -65,6 +66,7 @@ private val priorityCriteria = listOf(
 )
 private val initialPriorities = priorityCriteria.associate { it.metric to 5f }
 
+/** Нижняя панель настройки приоритетов и целевой температуры перед запросом рекомендаций. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PriorityBottomSheet(
@@ -146,14 +148,14 @@ fun PriorityBottomSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                    text = stringResource(R.string.preferred_average_temperature),
+                        text = stringResource(R.string.preferred_average_temperature),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontFamily = nunitoSansFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                    text = stringResource(R.string.optional_annual_temperature),
+                        text = stringResource(R.string.optional_annual_temperature),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = nunitoSansFamily,
                         fontSize = 12.sp
@@ -275,22 +277,31 @@ private fun PrioritySlider(
             Text(
                 text = name,
                 modifier = Modifier.weight(1f),
-                color = if (enabled) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 fontFamily = nunitoSansFamily,
                 fontSize = 14.sp
             )
             Surface(
                 modifier = Modifier.size(28.dp),
                 shape = CircleShape,
-                color = if (enabled) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.surfaceVariant
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                }
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = value.roundToInt().toString(),
-                        color = if (enabled) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (enabled) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         fontFamily = nunitoFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp

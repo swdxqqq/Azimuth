@@ -1,9 +1,9 @@
 package com.example.azimuth_mobile.presentation.detail
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,8 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
@@ -56,7 +56,6 @@ import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.model.Country
 import com.example.azimuth_mobile.domain.model.CountryCurrencyRate
 import com.example.azimuth_mobile.domain.model.CountryDetails
-import com.example.azimuth_mobile.domain.model.CountryMetrics
 import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
 import com.example.azimuth_mobile.domain.model.EconomicIndicatorDetail
 import com.example.azimuth_mobile.domain.model.NewsArticle
@@ -66,6 +65,7 @@ import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 import java.text.NumberFormat
 import java.util.Locale
 
+/** Экран деталей страны: карта, показатели, экономический график, новости и справочная информация. */
 @Composable
 fun CountryDetailScreen(
     state: CountryDetailUiState,
@@ -342,8 +342,11 @@ private fun NewsErrorMessage(error: NewsLoadError, onRetry: () -> Unit) {
     ) {
         Text(
             text = stringResource(
-                if (error == NewsLoadError.NoInternet) R.string.news_connection_error
-                else R.string.news_load_error
+                if (error == NewsLoadError.NoInternet) {
+                    R.string.news_connection_error
+                } else {
+                    R.string.news_load_error
+                }
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = nunitoSansFamily,
@@ -537,11 +540,17 @@ private fun CountryHeaderCard(
                             id = if (isFavorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite
                         ),
                         contentDescription = stringResource(
-                            if (isFavorite) R.string.remove_from_favorites
-                            else R.string.add_to_favorites
+                            if (isFavorite) {
+                                R.string.remove_from_favorites
+                            } else {
+                                R.string.add_to_favorites
+                            }
                         ),
-                        tint = if (isFavorite) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (isFavorite) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         modifier = Modifier.size(if (isFavorite) 21.dp else 24.dp)
                     )
                 }
@@ -645,11 +654,13 @@ private fun MetricDataCard(
     }
 }
 
+/** Пара «подпись метрики» и отформатированное значение для сетки показателей. */
 private data class DetailMetric(
     val label: String,
     val value: String
 )
 
+/** Крупный заголовочный показатель карточки с подписью и пояснением. */
 private data class MetricHeadline(
     val label: String,
     val value: String,
@@ -731,7 +742,7 @@ private fun ReferenceInfoCard(
     }
     val exchangeRateValue = when {
         isCurrencyLoading -> stringResource(R.string.loading_with_ellipsis)
-        currencyCode != null && currencyRate != null ->
+        currencyRate != null && currencyCode != null ->
             "1 ${currencyCode.uppercase(Locale.ROOT)} = " +
                 "${formatExchangeRate(currencyRate.rateToUsd)} USD"
         else -> stringResource(R.string.not_available)
@@ -840,10 +851,14 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
                         if (value == null) {
                             null
                         } else {
-                            val yearFraction = if (lastYear == firstYear) 0.5f else {
+                            val yearFraction = if (lastYear == firstYear) {
+                                0.5f
+                            } else {
                                 (point.year - firstYear).toFloat() / (lastYear - firstYear)
                             }
-                            val valueFraction = if (maximum == minimum) 0.5f else {
+                            val valueFraction = if (maximum == minimum) {
+                                0.5f
+                            } else {
                                 ((value - minimum) / (maximum - minimum)).toFloat()
                             }
                             Offset(
@@ -881,8 +896,11 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
                         onClick = { selectedYear = point.year },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
-                        color = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.background
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.background
+                        }
                     ) {
                         Box(
                             modifier = Modifier.height(32.dp),
@@ -890,8 +908,11 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
                         ) {
                             Text(
                                 text = point.year.toString(),
-                                color = if (selected) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                                 fontFamily = nunitoSansFamily,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -942,6 +963,7 @@ private fun EconomicTrendsCard(history: List<EconomicHistoryPoint>) {
     }
 }
 
+/** Ряд экономического графика: подпись, цвет линии и значение из точки истории. */
 private data class EconomicSeries(
     val labelRes: Int,
     val color: Color,
@@ -1062,8 +1084,11 @@ private fun CountryDetailFailureState(error: CountryDetailError, onRetry: () -> 
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = if (offline) stringResource(R.string.check_connection)
-                else stringResource(R.string.country_load_error),
+                text = if (offline) {
+                    stringResource(R.string.check_connection)
+                } else {
+                    stringResource(R.string.country_load_error)
+                },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = nunitoSansFamily,
                 fontSize = 14.sp,

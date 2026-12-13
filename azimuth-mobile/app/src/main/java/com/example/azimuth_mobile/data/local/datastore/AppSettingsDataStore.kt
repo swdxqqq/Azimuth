@@ -8,12 +8,15 @@ import com.example.azimuth_mobile.domain.model.AppLanguage
 import com.example.azimuth_mobile.domain.model.AppSettings
 import com.example.azimuth_mobile.domain.model.AppTheme
 import com.example.azimuth_mobile.domain.repository.AppSettingsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
+/**
+ * Реализация [AppSettingsRepository] поверх DataStore: язык и тема приложения.
+ */
 @Singleton
 class AppSettingsDataStore @Inject constructor(
     @Named("app_settings") private val dataStore: DataStore<Preferences>

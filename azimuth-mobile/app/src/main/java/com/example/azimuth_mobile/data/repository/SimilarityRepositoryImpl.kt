@@ -7,6 +7,9 @@ import com.example.azimuth_mobile.domain.model.CountrySimilarityResult
 import com.example.azimuth_mobile.domain.repository.SimilarityRepository
 import javax.inject.Inject
 
+/**
+ * Реализация [SimilarityRepository] поверх [AzimuthApi].
+ */
 class SimilarityRepositoryImpl @Inject constructor(
     private val api: AzimuthApi
 ) : SimilarityRepository {

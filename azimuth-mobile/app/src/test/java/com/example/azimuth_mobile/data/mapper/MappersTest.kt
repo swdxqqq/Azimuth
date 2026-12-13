@@ -19,11 +19,9 @@ import com.example.azimuth_mobile.data.remote.dto.RecommendationDto
 import com.example.azimuth_mobile.data.remote.dto.RecommendationExplanationDto
 import com.example.azimuth_mobile.data.remote.dto.TemperaturePreferenceDto
 import com.example.azimuth_mobile.data.remote.dto.UserPreferencesResponseDto
-import com.example.azimuth_mobile.domain.model.AppLanguage
 import com.example.azimuth_mobile.domain.model.Preference
 import com.example.azimuth_mobile.domain.model.TemperaturePreference
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

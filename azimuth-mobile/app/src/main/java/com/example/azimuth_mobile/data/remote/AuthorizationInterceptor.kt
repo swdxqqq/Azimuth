@@ -6,6 +6,10 @@ import okhttp3.Interceptor
 import okhttp3.Response
 import javax.inject.Inject
 
+/**
+ * OkHttp-интерцептор, добавляющий заголовок Authorization к запросам,
+ * кроме входа и регистрации.
+ */
 class AuthorizationInterceptor @Inject constructor(
     private val tokenStore: AuthTokenStore
 ) : Interceptor {

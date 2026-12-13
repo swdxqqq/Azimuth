@@ -7,12 +7,10 @@ import com.example.azimuth_mobile.domain.model.CountryDetails
 import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
 import com.example.azimuth_mobile.domain.model.NewsArticle
 import com.example.azimuth_mobile.domain.usecase.GetCountryDetailsUseCase
-import com.example.azimuth_mobile.domain.usecase.GetCurrencyRateUseCase
 import com.example.azimuth_mobile.domain.usecase.GetCountryEconomyUseCase
+import com.example.azimuth_mobile.domain.usecase.GetCurrencyRateUseCase
 import com.example.azimuth_mobile.domain.usecase.GetNewsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -21,17 +19,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
+import javax.inject.Inject
 
+/** Ошибки загрузки деталей страны. */
 enum class CountryDetailError {
     NoInternet,
     General
 }
 
+/** Ошибки загрузки новостей страны. */
 enum class NewsLoadError {
     NoInternet,
     General
 }
 
+/** Состояние экрана деталей страны: данные, курс, экономика и новости с флагами загрузки. */
 data class CountryDetailUiState(
     val countryId: Int? = null,
     val details: CountryDetails? = null,
@@ -47,6 +50,7 @@ data class CountryDetailUiState(
     val newsError: NewsLoadError? = null
 )
 
+/** ViewModel деталей страны: загружает детали, курс валюты, экономику и по запросу новости. */
 @HiltViewModel
 class CountryDetailViewModel @Inject constructor(
     private val getCountryDetails: GetCountryDetailsUseCase,
@@ -55,10 +59,13 @@ class CountryDetailViewModel @Inject constructor(
     private val getNews: GetNewsUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(CountryDetailUiState())
+
+    /** Поток состояния экрана для подписки из UI. */
     val uiState = _uiState.asStateFlow()
     private var loadJob: Job? = null
     private var newsJob: Job? = null
 
+    /** Загружает детали страны, курс валюты и экономическую историю, отменяя предыдущие запросы. */
     fun loadCountry(countryId: Int) {
         loadJob?.cancel()
         newsJob?.cancel()
@@ -120,6 +127,7 @@ class CountryDetailViewModel @Inject constructor(
         }
     }
 
+    /** Загружает новости страны по запросу, повторяя попытку после ошибки. */
     fun loadNews() {
         val currentState = _uiState.value
         val country = currentState.details?.country ?: return

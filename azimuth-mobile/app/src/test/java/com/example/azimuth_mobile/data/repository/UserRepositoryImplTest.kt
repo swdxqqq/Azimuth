@@ -14,10 +14,9 @@ import com.example.azimuth_mobile.data.remote.dto.FavoriteFoldersResponseDto
 import com.example.azimuth_mobile.data.remote.dto.FavoriteListResponseDto
 import com.example.azimuth_mobile.data.remote.dto.FavoriteResponseDto
 import com.example.azimuth_mobile.data.remote.dto.PreferenceDto
-import com.example.azimuth_mobile.data.remote.dto.PreferencesUpdateRequestDto
 import com.example.azimuth_mobile.data.remote.dto.UserPreferencesResponseDto
-import com.example.azimuth_mobile.domain.model.PreferencesUpdateRequest
 import com.example.azimuth_mobile.domain.model.Preference
+import com.example.azimuth_mobile.domain.model.PreferencesUpdateRequest
 import com.example.azimuth_mobile.testutil.httpError
 import io.mockk.coEvery
 import io.mockk.coVerify

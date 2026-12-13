@@ -56,6 +56,7 @@ import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 import java.util.Locale
 
+/** Описание сравниваемой метрики: подпись, извлечение значения и форматирование. */
 private data class ComparisonMetric(
     val labelRes: Int,
     val value: (CountryMetrics) -> Double?,
@@ -83,6 +84,7 @@ private val comparisonMetrics = listOf(
     )
 )
 
+/** Сравнение стран: чипы выбранных стран и визуальные шкалы по общим метрикам. */
 @Composable
 fun CompareScreen(
     state: CatalogUiState,
@@ -417,7 +419,7 @@ private fun CompareFailureState(error: CatalogError, onRetry: () -> Unit) {
     val offline = error == CatalogError.NoInternet
     Box(Modifier.fillMaxSize()) {
         Text(
-                text = stringResource(R.string.compare),
+            text = stringResource(R.string.compare),
             modifier = Modifier.padding(start = 20.dp, top = 12.dp),
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
@@ -462,8 +464,11 @@ private fun CompareFailureState(error: CatalogError, onRetry: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = if (offline) stringResource(R.string.check_connection)
-                else stringResource(R.string.countries_load_error),
+                text = if (offline) {
+                    stringResource(R.string.check_connection)
+                } else {
+                    stringResource(R.string.countries_load_error)
+                },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = nunitoSansFamily,
                 fontSize = 14.sp,

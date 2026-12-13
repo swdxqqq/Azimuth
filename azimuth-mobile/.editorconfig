@@ -1,0 +1,7 @@
+root = true
+
+[*.{kt,kts}]
+# Идентификатор приложения com.example.azimuth_mobile задан namespace/applicationId
+# и не может быть переименован без изменения устанавливаемого приложения.
+ktlint_standard_package-name = disabled
+ktlint_disabled_rules = package-name

@@ -9,6 +9,9 @@ import com.example.azimuth_mobile.domain.model.AuthToken
 import com.example.azimuth_mobile.domain.repository.AuthRepository
 import javax.inject.Inject
 
+/**
+ * Реализация [AuthRepository] поверх API и локального хранилища сессии.
+ */
 class AuthRepositoryImpl @Inject constructor(
     private val api: AzimuthApi,
     private val authTokenStore: AuthTokenStore,

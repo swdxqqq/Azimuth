@@ -5,27 +5,28 @@ import com.example.azimuth_mobile.data.local.dao.FavoriteDao
 import com.example.azimuth_mobile.data.local.dao.FavoriteFolderDao
 import com.example.azimuth_mobile.data.local.entity.FavoriteEntity
 import com.example.azimuth_mobile.data.local.entity.FavoriteFolderCountryEntity
+import com.example.azimuth_mobile.data.mapper.toCountryEntities
 import com.example.azimuth_mobile.data.mapper.toDomain
 import com.example.azimuth_mobile.data.mapper.toDto
-import com.example.azimuth_mobile.data.mapper.toCountryEntities
 import com.example.azimuth_mobile.data.mapper.toFolderEntity
 import com.example.azimuth_mobile.data.remote.AzimuthApi
-import com.example.azimuth_mobile.data.remote.dto.PreferencesUpdateRequestDto
 import com.example.azimuth_mobile.data.remote.dto.CreateFavoriteFolderRequestDto
+import com.example.azimuth_mobile.data.remote.dto.PreferencesUpdateRequestDto
 import com.example.azimuth_mobile.data.remote.dto.UpdateFavoriteFolderRequestDto
 import com.example.azimuth_mobile.domain.model.FavoriteCountry
 import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.domain.model.PagedResult
-import com.example.azimuth_mobile.domain.model.Preference
 import com.example.azimuth_mobile.domain.model.PreferencesUpdateRequest
-import com.example.azimuth_mobile.domain.model.TemperaturePreference
 import com.example.azimuth_mobile.domain.model.UserPreferences
 import com.example.azimuth_mobile.domain.repository.UserRepository
-import com.example.azimuth_mobile.data.mapper.toDomain as folderToDomain
+import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
-import retrofit2.HttpException
+import com.example.azimuth_mobile.data.mapper.toDomain as folderToDomain
 
+/**
+ * Реализация [UserRepository] с кэшированием избранного и папок в Room.
+ */
 class UserRepositoryImpl @Inject constructor(
     private val api: AzimuthApi,
     private val favoriteDao: FavoriteDao,

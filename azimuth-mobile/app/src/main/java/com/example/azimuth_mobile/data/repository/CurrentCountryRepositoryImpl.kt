@@ -13,16 +13,19 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.example.azimuth_mobile.domain.repository.CurrentCountryRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.IOException
-import java.util.Locale
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
+import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.coroutines.resume
 
+/**
+ * Определяет текущую страну пользователя по геолокации и обратному геокодированию.
+ */
 @Singleton
 class CurrentCountryRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context

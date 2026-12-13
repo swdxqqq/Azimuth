@@ -16,21 +16,21 @@ import com.example.azimuth_mobile.data.remote.dto.FavoriteCountryDto
 import com.example.azimuth_mobile.data.remote.dto.FavoriteFolderDto
 import com.example.azimuth_mobile.data.remote.dto.NewsArticleDto
 import com.example.azimuth_mobile.data.remote.dto.PreferenceDto
-import com.example.azimuth_mobile.data.remote.dto.RecommendationDto
 import com.example.azimuth_mobile.data.remote.dto.RecommendationCriterionExplanationDto
+import com.example.azimuth_mobile.data.remote.dto.RecommendationDto
 import com.example.azimuth_mobile.data.remote.dto.RecommendationExplanationDto
 import com.example.azimuth_mobile.data.remote.dto.RecommendationTemperatureExplanationDto
 import com.example.azimuth_mobile.data.remote.dto.TemperaturePreferenceDto
 import com.example.azimuth_mobile.data.remote.dto.UserPreferencesResponseDto
 import com.example.azimuth_mobile.domain.model.AuthToken
 import com.example.azimuth_mobile.domain.model.Country
-import com.example.azimuth_mobile.domain.model.CountryEconomy
 import com.example.azimuth_mobile.domain.model.CountryCurrencyRate
 import com.example.azimuth_mobile.domain.model.CountryDetails
+import com.example.azimuth_mobile.domain.model.CountryEconomy
 import com.example.azimuth_mobile.domain.model.CountryListItem
 import com.example.azimuth_mobile.domain.model.CountryMetrics
-import com.example.azimuth_mobile.domain.model.EconomicIndicatorDetail
 import com.example.azimuth_mobile.domain.model.EconomicHistoryPoint
+import com.example.azimuth_mobile.domain.model.EconomicIndicatorDetail
 import com.example.azimuth_mobile.domain.model.FavoriteCountry
 import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.domain.model.NewsArticle
@@ -43,6 +43,9 @@ import com.example.azimuth_mobile.domain.model.TemperaturePreference
 import com.example.azimuth_mobile.domain.model.UserPreferences
 
 // CountryListItem
+/**
+ * Преобразует DTO элемента каталога в доменную модель [CountryListItem].
+ */
 fun CountryListItemDto.toDomain(): CountryListItem = CountryListItem(
     country = Country(
         id = id,
@@ -57,6 +60,9 @@ fun CountryListItemDto.toDomain(): CountryListItem = CountryListItem(
 )
 
 // CountryMetrics
+/**
+ * Преобразует DTO метрик страны в доменную модель [CountryMetrics].
+ */
 fun CountryMetricsDto.toDomain(): CountryMetrics = CountryMetrics(
     costOfLiving = costOfLiving,
     rentIndex = rentIndex,
@@ -80,6 +86,9 @@ fun CountryMetricsDto.toDomain(): CountryMetrics = CountryMetrics(
 )
 
 // CountryDetail
+/**
+ * Преобразует DTO подробной карточки в доменную модель [CountryDetails].
+ */
 fun CountryDetailResponseDto.toDomain(): CountryDetails = CountryDetails(
     country = Country(
         id = id,
@@ -106,6 +115,9 @@ fun CountryDetailResponseDto.toDomain(): CountryDetails = CountryDetails(
     metricsYear = metricsYear
 )
 
+/**
+ * Преобразует DTO точки истории в доменную модель [EconomicHistoryPoint].
+ */
 fun EconomyHistoryPointDto.toDomain(): EconomicHistoryPoint = EconomicHistoryPoint(
     year = year,
     gdpPerCapita = gdpPerCapita,
@@ -113,6 +125,9 @@ fun EconomyHistoryPointDto.toDomain(): EconomicHistoryPoint = EconomicHistoryPoi
     unemployment = unemployment
 )
 
+/**
+ * Преобразует DTO экономики страны в доменную модель [CountryEconomy].
+ */
 fun EconomyResponseDto.toDomainEconomy(): CountryEconomy = CountryEconomy(
     countryId = countryId,
     year = year,
@@ -124,6 +139,9 @@ fun EconomyResponseDto.toDomainEconomy(): CountryEconomy = CountryEconomy(
 )
 
 // NewsArticle
+/**
+ * Преобразует DTO новости в доменную модель [NewsArticle].
+ */
 fun NewsArticleDto.toDomain(): NewsArticle = NewsArticle(
     title = title,
     description = description,
@@ -134,6 +152,9 @@ fun NewsArticleDto.toDomain(): NewsArticle = NewsArticle(
 )
 
 // CountryListItem → CountryEntity (для кэширования)
+/**
+ * Преобразует DTO элемента каталога в Room-сущность [CountryEntity] для кэширования.
+ */
 fun CountryListItemDto.toEntity(): CountryEntity = CountryEntity(
     id = id,
     name = name,
@@ -158,6 +179,9 @@ fun CountryListItemDto.toEntity(): CountryEntity = CountryEntity(
 )
 
 // CountryEntity → CountryListItem (из кэша)
+/**
+ * Преобразует Room-сущность [CountryEntity] в элемент каталога [CountryListItem].
+ */
 fun CountryEntity.toDomainListItem(): CountryListItem = CountryListItem(
     country = Country(
         id = id,
@@ -188,6 +212,9 @@ fun CountryEntity.toDomainListItem(): CountryListItem = CountryListItem(
 )
 
 // FavoriteCountry
+/**
+ * Преобразует DTO избранной страны в доменную модель [FavoriteCountry].
+ */
 fun FavoriteCountryDto.toDomain(): FavoriteCountry = FavoriteCountry(
     id = id,
     name = name,
@@ -198,6 +225,9 @@ fun FavoriteCountryDto.toDomain(): FavoriteCountry = FavoriteCountry(
     region = region
 )
 
+/**
+ * Преобразует Room-сущность избранного в доменную модель [FavoriteCountry].
+ */
 fun FavoriteEntity.toDomain(): FavoriteCountry = FavoriteCountry(
     id = countryId,
     name = name,
@@ -207,6 +237,9 @@ fun FavoriteEntity.toDomain(): FavoriteCountry = FavoriteCountry(
     addedAt = addedAt
 )
 
+/**
+ * Преобразует DTO папки избранного в доменную модель [FavoriteFolder].
+ */
 fun FavoriteFolderDto.toDomain(): FavoriteFolder = FavoriteFolder(
     id = id,
     name = name,
@@ -214,12 +247,18 @@ fun FavoriteFolderDto.toDomain(): FavoriteFolder = FavoriteFolder(
     createdAt = createdAt.orEmpty()
 )
 
+/**
+ * Преобразует DTO папки в Room-сущность [FavoriteFolderEntity].
+ */
 fun FavoriteFolderDto.toFolderEntity(): FavoriteFolderEntity = FavoriteFolderEntity(
     id = id,
     name = name,
     createdAt = createdAt.orEmpty()
 )
 
+/**
+ * Преобразует страны DTO папки в Room-сущности [FavoriteFolderCountryEntity].
+ */
 fun FavoriteFolderDto.toCountryEntities(): List<FavoriteFolderCountryEntity> =
     countries.map { country ->
         FavoriteFolderCountryEntity(
@@ -234,6 +273,9 @@ fun FavoriteFolderDto.toCountryEntities(): List<FavoriteFolderCountryEntity> =
         )
     }
 
+/**
+ * Преобразует Room-сущность папки и её стран в доменную модель [FavoriteFolder].
+ */
 fun FavoriteFolderEntity.toDomain(countries: List<FavoriteFolderCountryEntity>): FavoriteFolder =
     FavoriteFolder(
         id = id,
@@ -253,6 +295,9 @@ fun FavoriteFolderEntity.toDomain(countries: List<FavoriteFolderCountryEntity>):
     )
 
 // Recommendation
+/**
+ * Преобразует DTO рекомендации в доменную модель [Recommendation].
+ */
 fun RecommendationDto.toDomain(): Recommendation = Recommendation(
     countryId = countryId,
     name = name,
@@ -289,12 +334,18 @@ private fun RecommendationTemperatureExplanationDto.toDomain(): RecommendationTe
     )
 
 // Preference
+/**
+ * Преобразует доменное предпочтение в DTO [PreferenceDto].
+ */
 fun Preference.toDto(): PreferenceDto = PreferenceDto(
     metric = metric,
     priority = priority,
     enabled = enabled
 )
 
+/**
+ * Преобразует DTO предпочтения в доменную модель [Preference].
+ */
 fun PreferenceDto.toDomain(): Preference = Preference(
     metric = metric,
     priority = priority,
@@ -302,17 +353,26 @@ fun PreferenceDto.toDomain(): Preference = Preference(
 )
 
 // TemperaturePreference
+/**
+ * Преобразует температурное предпочтение в DTO [TemperaturePreferenceDto].
+ */
 fun TemperaturePreference.toDto(): TemperaturePreferenceDto = TemperaturePreferenceDto(
     target = target,
     enabled = enabled
 )
 
+/**
+ * Преобразует DTO температурного предпочтения в доменную модель [TemperaturePreference].
+ */
 fun TemperaturePreferenceDto.toDomain(): TemperaturePreference = TemperaturePreference(
     target = target,
     enabled = enabled
 )
 
 // CurrencyRate
+/**
+ * Преобразует DTO курса валюты в доменную модель [CountryCurrencyRate].
+ */
 fun CountryCurrencyRateResponseDto.toDomain(): CountryCurrencyRate = CountryCurrencyRate(
     country = country,
     currencyCode = currencyCode,
@@ -320,6 +380,9 @@ fun CountryCurrencyRateResponseDto.toDomain(): CountryCurrencyRate = CountryCurr
 )
 
 // UserPreferences
+/**
+ * Преобразует DTO предпочтений пользователя в доменную модель [UserPreferences].
+ */
 fun UserPreferencesResponseDto.toDomain(): UserPreferences = UserPreferences(
     preferences = preferences.map { it.toDomain() },
     temperaturePreference = temperaturePreference?.toDomain(),
@@ -327,6 +390,9 @@ fun UserPreferencesResponseDto.toDomain(): UserPreferences = UserPreferences(
 )
 
 // AuthToken
+/**
+ * Преобразует DTO ответа аутентификации в доменную модель [AuthToken].
+ */
 fun AuthResponseDto.toDomain(): AuthToken = AuthToken(
     accessToken = accessToken,
     tokenType = tokenType,

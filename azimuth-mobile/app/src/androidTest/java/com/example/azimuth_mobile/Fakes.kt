@@ -28,7 +28,6 @@ import com.example.azimuth_mobile.domain.repository.DataRepository
 import com.example.azimuth_mobile.domain.repository.RecommendationRepository
 import com.example.azimuth_mobile.domain.repository.SimilarityRepository
 import com.example.azimuth_mobile.domain.repository.UserRepository
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeCountryRepository : CountryRepository {

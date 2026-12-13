@@ -10,6 +10,9 @@ import com.example.azimuth_mobile.domain.model.TemperaturePreference
 import com.example.azimuth_mobile.domain.repository.RecommendationRepository
 import javax.inject.Inject
 
+/**
+ * Реализация [RecommendationRepository] поверх [AzimuthApi].
+ */
 class RecommendationRepositoryImpl @Inject constructor(
     private val api: AzimuthApi
 ) : RecommendationRepository {

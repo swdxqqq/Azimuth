@@ -1,5 +1,10 @@
 package com.example.azimuth_mobile.presentation.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -25,6 +30,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,18 +38,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,34 +55,34 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.azimuth_mobile.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavType
 import androidx.navigation.NavHostController
-import androidx.navigation.navArgument
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.compose.runtime.LaunchedEffect
-import com.example.azimuth_mobile.presentation.catalog.CatalogScreen
-import com.example.azimuth_mobile.presentation.catalog.CatalogViewModel
-import com.example.azimuth_mobile.presentation.catalog.CountryCard
-import com.example.azimuth_mobile.presentation.catalog.CatalogUiState
-import com.example.azimuth_mobile.presentation.catalog.PriorityBottomSheet
+import androidx.navigation.navArgument
+import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.presentation.auth.AuthScreen
 import com.example.azimuth_mobile.presentation.auth.SessionViewModel
-import com.example.azimuth_mobile.presentation.profile.ProfileScreen
+import com.example.azimuth_mobile.presentation.catalog.CatalogScreen
+import com.example.azimuth_mobile.presentation.catalog.CatalogUiState
+import com.example.azimuth_mobile.presentation.catalog.CatalogViewModel
+import com.example.azimuth_mobile.presentation.catalog.CountryCard
+import com.example.azimuth_mobile.presentation.catalog.PriorityBottomSheet
 import com.example.azimuth_mobile.presentation.compare.CompareScreen
 import com.example.azimuth_mobile.presentation.detail.CountryDetailScreen
 import com.example.azimuth_mobile.presentation.detail.CountryDetailViewModel
+import com.example.azimuth_mobile.presentation.profile.ProfileScreen
 import com.example.azimuth_mobile.presentation.recommendations.RecommendationsScreen
 import com.example.azimuth_mobile.presentation.similarity.SimilarityScreen
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 
+/** Маршруты навигационного графа приложения. */
 private object Routes {
     const val Session = "session"
     const val Catalog = "catalog"
@@ -97,6 +98,7 @@ private object Routes {
     const val CountryDetailPattern = "$CountryDetail/{countryId}"
 }
 
+/** Корневой навигационный граф Azimuth с нижней навигацией и общим состоянием каталога. */
 @Composable
 fun AzimuthNavigation() {
     val navController = rememberNavController()
@@ -198,10 +200,7 @@ fun AzimuthNavigation() {
                     },
                     onRetry = viewModel::loadCountries,
                     onFilterClick = { showPriorities = true },
-                    onAccountClick = { navController.navigate(Routes.Profile) },
-                    onCurrentLocationSimilarityClick = {
-                        navController.navigate("${Routes.Similarity}/current")
-                    }
+                    onAccountClick = { navController.navigate(Routes.Profile) }
                 )
             }
             composable(Routes.Auth) {
@@ -481,8 +480,11 @@ private fun NavigationItem(
             Icon(
                 painter = painterResource(id = iconResource),
                 contentDescription = null,
-                tint = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 modifier = Modifier
                     .size(iconCanvasSize)
                     .offset(y = 2.dp)
@@ -495,8 +497,11 @@ private fun NavigationItem(
         Spacer(Modifier.height(3.dp))
         Text(
             text = label,
-            color = if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
             fontFamily = nunitoSansFamily,
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -556,8 +561,11 @@ private fun FavoritesScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (selectedFolder.id == 0) stringResource(R.string.favorites)
-                    else selectedFolder.name,
+                    text = if (selectedFolder.id == 0) {
+                        stringResource(R.string.favorites)
+                    } else {
+                        selectedFolder.name
+                    },
                     modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontFamily = nunitoFamily,
@@ -600,8 +608,11 @@ private fun FavoritesScreen(
                             isFavorite = true,
                             onCountryClick = { onCountryClicked(item.country.id) },
                             onFavoriteClick = {
-                                if (selectedFolder.id == 0) onFavoriteClicked(item.country.id)
-                                else onRemoveCountry(selectedFolder.id, item.country.id)
+                                if (selectedFolder.id == 0) {
+                                    onFavoriteClicked(item.country.id)
+                                } else {
+                                    onRemoveCountry(selectedFolder.id, item.country.id)
+                                }
                             }
                         )
                     }
@@ -697,10 +708,14 @@ private fun FolderChip(
             ),
         shape = shape,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-        border = if (selected) null else androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
+        border = if (selected) {
+            null
+        } else {
+            androidx.compose.foundation.BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant
+            )
+        }
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -708,8 +723,11 @@ private fun FolderChip(
         ) {
             Text(
                 text = label,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 fontFamily = nunitoSansFamily,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium
@@ -741,8 +759,11 @@ private fun EmptyFavoritesState(
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            text = if (folder.id == 0) stringResource(R.string.no_favorites_countries_yet)
-            else stringResource(R.string.no_folder_countries_yet, folder.name),
+            text = if (folder.id == 0) {
+                stringResource(R.string.no_favorites_countries_yet)
+            } else {
+                stringResource(R.string.no_folder_countries_yet, folder.name)
+            },
             color = MaterialTheme.colorScheme.onBackground,
             fontFamily = nunitoFamily,
             fontSize = 18.sp,

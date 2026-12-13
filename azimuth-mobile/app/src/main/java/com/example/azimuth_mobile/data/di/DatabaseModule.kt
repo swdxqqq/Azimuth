@@ -15,6 +15,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+/**
+ * Hilt-модуль, предоставляющий Room-базу данных и её DAO.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -56,6 +59,7 @@ object DatabaseModule {
         }
     }
 
+    /** Создаёт базу Room с миграциями до текущей версии схемы. */
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AzimuthDatabase {
@@ -66,16 +70,19 @@ object DatabaseModule {
         ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
     }
 
+    /** Предоставляет DAO для кэша стран. */
     @Provides
     fun provideCountryDao(database: AzimuthDatabase): CountryDao {
         return database.countryDao()
     }
 
+    /** Предоставляет DAO для избранных стран. */
     @Provides
     fun provideFavoriteDao(database: AzimuthDatabase): FavoriteDao {
         return database.favoriteDao()
     }
 
+    /** Предоставляет DAO для папок избранного. */
     @Provides
     fun provideFavoriteFolderDao(database: AzimuthDatabase): FavoriteFolderDao {
         return database.favoriteFolderDao()

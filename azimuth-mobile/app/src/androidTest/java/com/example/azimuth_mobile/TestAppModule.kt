@@ -25,12 +25,12 @@ import com.example.azimuth_mobile.domain.repository.UserRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.testing.TestInstallIn
 import dagger.hilt.components.SingletonComponent
-import java.io.File
-import javax.inject.Singleton
+import dagger.hilt.testing.TestInstallIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import java.io.File
+import javax.inject.Singleton
 
 object TestFakes {
     val country = FakeCountryRepository()

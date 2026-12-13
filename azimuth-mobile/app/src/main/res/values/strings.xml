@@ -190,7 +190,6 @@
     <string name="estimate_suffix">estimate</string>
     <string name="similar_countries">Similar countries</string>
     <string name="similar_button">Similar</string>
-    <string name="similar_countries_near_me">Similar to my current location</string>
     <string name="similarity_source_caption">%1$s · profile data from %2$d</string>
     <string name="similarity_score">%1$s%% similar</string>
     <string name="change_similarity_source">Change source country</string>

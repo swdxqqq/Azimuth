@@ -3,13 +3,13 @@ package com.example.azimuth_mobile.data.repository
 import com.example.azimuth_mobile.data.local.dao.CountryDao
 import com.example.azimuth_mobile.data.local.entity.CountryEntity
 import com.example.azimuth_mobile.data.remote.AzimuthApi
+import com.example.azimuth_mobile.data.remote.dto.CountryDetailResponseDto
 import com.example.azimuth_mobile.data.remote.dto.CountryListItemDto
 import com.example.azimuth_mobile.data.remote.dto.CountryListResponseDto
-import com.example.azimuth_mobile.data.remote.dto.CountryDetailResponseDto
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.slot
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

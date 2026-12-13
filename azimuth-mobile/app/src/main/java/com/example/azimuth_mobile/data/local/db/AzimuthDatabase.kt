@@ -7,8 +7,8 @@ import com.example.azimuth_mobile.data.local.dao.FavoriteDao
 import com.example.azimuth_mobile.data.local.dao.FavoriteFolderDao
 import com.example.azimuth_mobile.data.local.entity.CountryEntity
 import com.example.azimuth_mobile.data.local.entity.FavoriteEntity
-import com.example.azimuth_mobile.data.local.entity.FavoriteFolderEntity
 import com.example.azimuth_mobile.data.local.entity.FavoriteFolderCountryEntity
+import com.example.azimuth_mobile.data.local.entity.FavoriteFolderEntity
 
 @Database(
     entities = [
@@ -20,8 +20,16 @@ import com.example.azimuth_mobile.data.local.entity.FavoriteFolderCountryEntity
     version = 5,
     exportSchema = false
 )
+/**
+ * Локальная база данных Room: кэш стран, избранное и папки избранного.
+ */
 abstract class AzimuthDatabase : RoomDatabase() {
+    /** Возвращает DAO для работы с кэшем стран. */
     abstract fun countryDao(): CountryDao
+
+    /** Возвращает DAO для работы с избранными странами. */
     abstract fun favoriteDao(): FavoriteDao
+
+    /** Возвращает DAO для работы с папками избранного. */
     abstract fun favoriteFolderDao(): FavoriteFolderDao
 }

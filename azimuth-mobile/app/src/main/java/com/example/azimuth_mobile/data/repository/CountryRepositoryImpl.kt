@@ -12,6 +12,9 @@ import com.example.azimuth_mobile.domain.repository.CountryRepository
 import java.io.IOException
 import javax.inject.Inject
 
+/**
+ * Реализация [CountryRepository] с кэшированием стран в Room и офлайн-фолбэком.
+ */
 class CountryRepositoryImpl @Inject constructor(
     private val api: AzimuthApi,
     private val countryDao: CountryDao

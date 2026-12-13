@@ -6,20 +6,18 @@ import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.model.CountryListItem
 import com.example.azimuth_mobile.domain.model.FavoriteFolder
 import com.example.azimuth_mobile.domain.model.Preference
-import com.example.azimuth_mobile.domain.model.TemperaturePreference
 import com.example.azimuth_mobile.domain.model.RecommendationExplanation
+import com.example.azimuth_mobile.domain.model.TemperaturePreference
+import com.example.azimuth_mobile.domain.usecase.ChangeFavoriteFolderCountryUseCase
+import com.example.azimuth_mobile.domain.usecase.CreateFavoriteFolderUseCase
+import com.example.azimuth_mobile.domain.usecase.DeleteFavoriteFolderUseCase
 import com.example.azimuth_mobile.domain.usecase.GetCountriesUseCase
+import com.example.azimuth_mobile.domain.usecase.GetFavoriteFoldersUseCase
 import com.example.azimuth_mobile.domain.usecase.GetFavoritesUseCase
 import com.example.azimuth_mobile.domain.usecase.GetRecommendationsUseCase
 import com.example.azimuth_mobile.domain.usecase.ToggleFavoriteUseCase
-import com.example.azimuth_mobile.domain.usecase.GetFavoriteFoldersUseCase
-import com.example.azimuth_mobile.domain.usecase.CreateFavoriteFolderUseCase
-import com.example.azimuth_mobile.domain.usecase.ChangeFavoriteFolderCountryUseCase
 import com.example.azimuth_mobile.domain.usecase.UpdateFavoriteFolderUseCase
-import com.example.azimuth_mobile.domain.usecase.DeleteFavoriteFolderUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -31,12 +29,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
 
+/** Ошибки загрузки каталога стран. */
 enum class CatalogError {
     NoInternet,
     General
 }
 
+/** Страна в списке рекомендаций с позицией, score и пояснением от backend. */
 data class RecommendedCountry(
     val item: CountryListItem,
     val rank: Int,
@@ -44,6 +46,7 @@ data class RecommendedCountry(
     val explanation: RecommendationExplanation?
 )
 
+/** Состояние каталога: страны, фильтры, избранное, папки, сравнение и рекомендации. */
 data class CatalogUiState(
     val countries: List<CountryListItem> = emptyList(),
     val countryTotal: Int = 0,
@@ -62,6 +65,7 @@ data class CatalogUiState(
     val isRecommendationsLoading: Boolean = false,
     val recommendationsError: String? = null
 ) {
+    /** Страны, отфильтрованные по выбранному региону и поисковому запросу. */
     val visibleCountries: List<CountryListItem>
         get() = countries.filter { item ->
             val regionMatches = when (selectedRegion) {
@@ -80,6 +84,7 @@ data class CatalogUiState(
         }
 }
 
+/** ViewModel каталога: загружает страны и управляет избранным, папками, сравнением и рекомендациями. */
 @HiltViewModel
 class CatalogViewModel @Inject constructor(
     private val getCountries: GetCountriesUseCase,
@@ -93,6 +98,8 @@ class CatalogViewModel @Inject constructor(
     private val deleteFavoriteFolder: DeleteFavoriteFolderUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(CatalogUiState())
+
+    /** Поток состояния каталога для подписки из UI. */
     val uiState = _uiState.asStateFlow()
     private var lastRecommendationInput: Pair<List<Preference>, TemperaturePreference?>? = null
     private val favoriteActionsMutex = Mutex()
@@ -107,6 +114,7 @@ class CatalogViewModel @Inject constructor(
         loadCountries()
     }
 
+    /** Загружает первую страницу стран и следом избранное. */
     fun loadCountries() {
         countriesLoadJob?.cancel()
         countriesLoadJob = viewModelScope.launch {
@@ -199,14 +207,18 @@ class CatalogViewModel @Inject constructor(
         }
     }
 
+    /** Выбирает папку избранного для просмотра. */
     fun selectFavoriteFolder(folderId: Int) {
         _uiState.update { state ->
             if (state.favoriteFolders.any { it.id == folderId }) {
                 state.copy(selectedFavoriteFolderId = folderId)
-            } else state
+            } else {
+                state
+            }
         }
     }
 
+    /** Создаёт папку избранного с проверкой длины имени. */
     fun createFolder(name: String) {
         val cleanName = name.trim()
         if (cleanName.length !in 1..20) {
@@ -238,6 +250,7 @@ class CatalogViewModel @Inject constructor(
         }
     }
 
+    /** Переименовывает папку избранного с проверкой длины имени. */
     fun renameFolder(folderId: Int, name: String) {
         val cleanName = name.trim()
         if (folderId == 0 || cleanName.length !in 1..20) {
@@ -270,6 +283,7 @@ class CatalogViewModel @Inject constructor(
         }
     }
 
+    /** Удаляет папку избранного и сбрасывает выбор, если удалена текущая. */
     fun deleteFolder(folderId: Int) {
         if (folderId == 0) return
         val generation = favoriteSessionGeneration
@@ -301,10 +315,12 @@ class CatalogViewModel @Inject constructor(
         }
     }
 
+    /** Добавляет страну в указанную папку избранного. */
     fun addCountryToFolder(folderId: Int, countryId: Int) {
         updateFolderCountry(folderId, countryId, add = true)
     }
 
+    /** Удаляет страну из указанной папки избранного. */
     fun removeCountryFromFolder(folderId: Int, countryId: Int) {
         updateFolderCountry(folderId, countryId, add = false)
     }
@@ -313,13 +329,19 @@ class CatalogViewModel @Inject constructor(
         val generation = favoriteSessionGeneration
         viewModelScope.launch {
             try {
-                if (add) changeFavoriteFolderCountry.add(folderId, countryId)
-                else changeFavoriteFolderCountry.remove(folderId, countryId)
+                if (add) {
+                    changeFavoriteFolderCountry.add(folderId, countryId)
+                } else {
+                    changeFavoriteFolderCountry.remove(folderId, countryId)
+                }
                 if (generation == favoriteSessionGeneration) {
                     if (folderId == 0) {
                         _uiState.update { state ->
-                            val ids = if (add) (state.favoriteIds + countryId).distinct()
-                            else state.favoriteIds - countryId
+                            val ids = if (add) {
+                                (state.favoriteIds + countryId).distinct()
+                            } else {
+                                state.favoriteIds - countryId
+                            }
                             state.copy(favoriteIds = ids, folderActionError = null)
                         }
                     }
@@ -335,10 +357,12 @@ class CatalogViewModel @Inject constructor(
         }
     }
 
+    /** Сбрасывает ошибку операций с папками. */
     fun clearFolderActionError() {
         _uiState.update { it.copy(folderActionError = null) }
     }
 
+    /** Очищает избранное и папки при выходе из аккаунта, отменяя активные операции. */
     fun clearFavorites() {
         favoriteSessionGeneration += 1
         countriesLoadJob?.cancel()
@@ -359,18 +383,22 @@ class CatalogViewModel @Inject constructor(
         }
     }
 
+    /** Сбрасывает ошибку операций с избранным. */
     fun clearFavoriteActionError() {
         _uiState.update { it.copy(favoriteActionError = null) }
     }
 
+    /** Обновляет поисковый запрос каталога. */
     fun onQueryChanged(query: String) {
         _uiState.update { it.copy(query = query) }
     }
 
+    /** Обновляет выбранный регион каталога. */
     fun onRegionSelected(region: String) {
         _uiState.update { it.copy(selectedRegion = region) }
     }
 
+    /** Добавляет страну в избранное или убирает её оттуда, защищаясь от повторных нажатий. */
     fun toggleFavorite(countryId: Int) {
         val generation = favoriteSessionGeneration
         if (pendingFavoriteGenerations[countryId] == generation) return
@@ -431,19 +459,25 @@ class CatalogViewModel @Inject constructor(
         actionJob.start()
     }
 
+    /** Добавляет страну в список сравнения. */
     fun addToCompare(countryId: Int) {
         _uiState.update { state ->
-            if (countryId in state.compareIds) state
-            else state.copy(compareIds = state.compareIds + countryId)
+            if (countryId in state.compareIds) {
+                state
+            } else {
+                state.copy(compareIds = state.compareIds + countryId)
+            }
         }
     }
 
+    /** Убирает страну из списка сравнения. */
     fun removeFromCompare(countryId: Int) {
         _uiState.update { state ->
             state.copy(compareIds = state.compareIds - countryId)
         }
     }
 
+    /** Запрашивает рекомендации backend по приоритетам и температуре, подгружая недостающие страны. */
     fun loadRecommendations(
         preferences: List<Preference>,
         temperaturePreference: TemperaturePreference?
@@ -532,6 +566,7 @@ class CatalogViewModel @Inject constructor(
         }
     }
 
+    /** Повторяет последний запрос рекомендаций с теми же приоритетами. */
     fun retryRecommendations() {
         val input = lastRecommendationInput ?: return
         loadRecommendations(input.first, input.second)

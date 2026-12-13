@@ -8,6 +8,9 @@ import com.example.azimuth_mobile.domain.model.NewsArticle
 import com.example.azimuth_mobile.domain.repository.DataRepository
 import javax.inject.Inject
 
+/**
+ * Реализация [DataRepository] поверх [AzimuthApi].
+ */
 class DataRepositoryImpl @Inject constructor(
     private val api: AzimuthApi
 ) : DataRepository {

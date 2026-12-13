@@ -190,7 +190,6 @@
     <string name="estimate_suffix">оценка</string>
     <string name="similar_countries">Похожие страны</string>
     <string name="similar_button">Похожие</string>
-    <string name="similar_countries_near_me">Похожие страны по геолокации</string>
     <string name="similarity_source_caption">%1$s · данные профиля за %2$d год</string>
     <string name="similarity_score">%1$s%% сходства</string>
     <string name="change_similarity_source">Изменить исходную страну</string>

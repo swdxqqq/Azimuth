@@ -1,11 +1,11 @@
 package com.example.azimuth_mobile.presentation.catalog
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,16 +25,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,9 +44,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.azimuth_mobile.R
 import com.example.azimuth_mobile.domain.model.CountryListItem
+import com.example.azimuth_mobile.presentation.components.CountryFlag
 import com.example.azimuth_mobile.presentation.theme.nunitoFamily
 import com.example.azimuth_mobile.presentation.theme.nunitoSansFamily
 import java.util.Locale
@@ -63,6 +60,7 @@ private val regions = listOf(
     "Oceania" to R.string.region_oceania
 )
 
+/** Экран каталога стран: поиск, фильтр по регионам, избранное и переходы к деталям. */
 @Composable
 fun CatalogScreen(
     state: CatalogUiState,
@@ -73,17 +71,15 @@ fun CatalogScreen(
     onCountryClicked: (Int) -> Unit,
     onRetry: () -> Unit,
     onFilterClick: () -> Unit,
-    onAccountClick: () -> Unit,
-    onCurrentLocationSimilarityClick: () -> Unit
+    onAccountClick: () -> Unit
 ) {
     when {
-        state.isLoading -> CatalogLoadingState(onCurrentLocationSimilarityClick)
+        state.isLoading -> CatalogLoadingState()
         state.error != null -> CatalogFailureState(
             error = state.error,
             onRetry = onRetry,
             onFilterClick = onFilterClick,
-            onAccountClick = onAccountClick,
-            onCurrentLocationSimilarityClick = onCurrentLocationSimilarityClick
+            onAccountClick = onAccountClick
         )
         else -> CatalogContent(
             state = state,
@@ -93,8 +89,7 @@ fun CatalogScreen(
             onFavoriteLongClicked = onFavoriteLongClicked,
             onCountryClicked = onCountryClicked,
             onFilterClick = onFilterClick,
-            onAccountClick = onAccountClick,
-            onCurrentLocationSimilarityClick = onCurrentLocationSimilarityClick
+            onAccountClick = onAccountClick
         )
     }
 }
@@ -108,8 +103,7 @@ private fun CatalogContent(
     onFavoriteLongClicked: (Int) -> Unit,
     onCountryClicked: (Int) -> Unit,
     onFilterClick: () -> Unit,
-    onAccountClick: () -> Unit,
-    onCurrentLocationSimilarityClick: () -> Unit
+    onAccountClick: () -> Unit
 ) {
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -288,16 +282,22 @@ private fun RegionChips(
                     .height(34.dp)
                     .clip(CircleShape)
                     .background(
-                        if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surface
+                        if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        }
                     )
                     .then(
-                        if (selected) Modifier
-                        else Modifier.border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                            shape = CircleShape
-                        )
+                        if (selected) {
+                            Modifier
+                        } else {
+                            Modifier.border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                shape = CircleShape
+                            )
+                        }
                     )
                     .clickable(role = Role.Button) { onRegionSelected(region) }
                     .padding(horizontal = 16.dp),
@@ -305,8 +305,11 @@ private fun RegionChips(
             ) {
                 Text(
                     text = stringResource(labelRes),
-                    color = if (selected) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     fontFamily = nunitoSansFamily,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
@@ -317,6 +320,7 @@ private fun RegionChips(
     }
 }
 
+/** Карточка страны: флаг, название, регион, избранное и опциональные позиция и score рекомендаций. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CountryCard(
@@ -343,38 +347,15 @@ fun CountryCard(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 64.dp, height = 48.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            if (country.flagUrl.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = country.code,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFamily = nunitoFamily,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            } else {
-                AsyncImage(
-                    model = country.flagUrl,
-                    contentDescription = stringResource(R.string.country_flag, country.name),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop
-                )
-            }
-        }
+        CountryFlag(
+            name = country.name,
+            code = country.code,
+            flagUrl = country.flagUrl,
+            width = 64.dp,
+            height = 48.dp,
+            cornerRadius = 8.dp,
+            codeFontSize = 13.sp
+        )
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -464,8 +445,11 @@ fun CountryCard(
                 contentDescription = stringResource(
                     if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
                 ),
-                tint = if (isFavorite) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (isFavorite) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 modifier = if (isFavorite) {
                     Modifier.size(width = 21.dp, height = 18.5.dp)
                 } else {
@@ -518,8 +502,7 @@ private fun CatalogFailureState(
     error: CatalogError,
     onRetry: () -> Unit,
     onFilterClick: () -> Unit,
-    onAccountClick: () -> Unit,
-    onCurrentLocationSimilarityClick: () -> Unit
+    onAccountClick: () -> Unit
 ) {
     val isOffline = error == CatalogError.NoInternet
     Box(Modifier.fillMaxSize()) {
@@ -550,8 +533,11 @@ private fun CatalogFailureState(
                         id = if (isOffline) R.drawable.ic_wifi_off else R.drawable.ic_error
                     ),
                     contentDescription = null,
-                    tint = if (isOffline) MaterialTheme.colorScheme.onSurfaceVariant
-                    else Color.Unspecified,
+                    tint = if (isOffline) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        Color.Unspecified
+                    },
                     modifier = Modifier.size(38.dp)
                 )
             }
@@ -568,8 +554,11 @@ private fun CatalogFailureState(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = if (isOffline) stringResource(R.string.check_connection)
-                else stringResource(R.string.catalog_load_error),
+                text = if (isOffline) {
+                    stringResource(R.string.check_connection)
+                } else {
+                    stringResource(R.string.catalog_load_error)
+                },
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = nunitoSansFamily,
@@ -619,7 +608,7 @@ private fun StateIconCircle(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CatalogLoadingState(onCurrentLocationSimilarityClick: () -> Unit) {
+private fun CatalogLoadingState() {
     val placeholder = MaterialTheme.colorScheme.surfaceVariant
 
     Column(

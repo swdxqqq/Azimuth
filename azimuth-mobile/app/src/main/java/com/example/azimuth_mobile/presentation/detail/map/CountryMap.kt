@@ -1,12 +1,12 @@
 package com.example.azimuth_mobile.presentation.detail.map
 
 import android.os.Bundle
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,11 +15,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONArray
 import org.json.JSONObject
 import org.maplibre.android.MapLibre
@@ -28,10 +32,9 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.BackgroundLayer
+import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
-import org.maplibre.android.style.layers.PropertyFactory.backgroundColor as mapBackgroundColor
 import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
@@ -39,12 +42,8 @@ import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import org.maplibre.android.style.layers.PropertyFactory.backgroundColor as mapBackgroundColor
 
 private const val COUNTRY_SOURCE = "country-outlines"
 private const val COUNTRIES_LAYER = "countries-fill"
@@ -55,6 +54,7 @@ private const val COUNTRY_ASSET = "countries.geojson"
 private val MapCornerShape = RoundedCornerShape(24.dp)
 private val parsedCountries = mutableMapOf<String, kotlinx.coroutines.Deferred<FeatureCollection>>()
 
+/** Карта страны на MapLibre: подсвечивает выбранную страну и подстраивает камеру под её границы. */
 @Composable
 fun CountryMap(
     countryName: String,
@@ -112,7 +112,7 @@ fun CountryMap(
         }
     }
 
-        LaunchedEffect(mapView, config) {
+    LaunchedEffect(mapView, config) {
         mapView.awaitMap().configureCountryMap(context.applicationContext, config)
     }
 
@@ -130,6 +130,7 @@ fun CountryMap(
     }
 }
 
+/** Параметры отрисовки карты: цвета темы и данные выбранной страны. */
 private data class CountryMapConfig(
     val countryName: String,
     val countryCode: String,
@@ -202,7 +203,10 @@ private suspend fun MapLibreMap.configureCountryMap(
 private fun loadCountries(context: android.content.Context): kotlinx.coroutines.Deferred<FeatureCollection> {
     val appContext = context.applicationContext
     return synchronized(parsedCountries) {
-        parsedCountries[appContext.packageName]?.takeUnless { it.isCancelled } ?:
+        val existing = parsedCountries[appContext.packageName]?.takeUnless { it.isCancelled }
+        if (existing != null) {
+            existing
+        } else {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
                 .async {
                     val json = appContext.assets.open(COUNTRY_ASSET).bufferedReader().use { it.readText() }
@@ -219,8 +223,10 @@ private fun loadCountries(context: android.content.Context): kotlinx.coroutines.
                         }
                     }
                 }
+        }
     }
 }
+
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 private suspend fun MapView.awaitMap(): MapLibreMap =
     suspendCancellableCoroutine { continuation ->
@@ -311,6 +317,7 @@ private fun walkCoordinates(value: Any, output: MutableList<Pair<Double, Double>
     }
 }
 
+/** Центр и протяжённость минимальной дуги долгот для фокуса карты. */
 private data class LongitudeArc(val center: Double, val span: Double)
 
 private fun smallestLongitudeArc(sortedLongitudes: List<Double>): LongitudeArc {
