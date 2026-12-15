@@ -1,0 +1,187 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.3.6 Chrome/140.0.7339.249 Electron/38.8.0 Safari/537.36" version="29.3.6">
+  <diagram name="Страница-1" id="bzeXb0cNOI7khNxeB6E_">
+    <mxGraphModel dx="1866" dy="1274" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="3W041_3ofSc0jJWsadLt-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="520" width="260" x="40" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-4" parent="1" style="align=left;overflow=fill;html=1;dropTarget=0;whiteSpace=wrap;" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;UI (Jetpack Compose)&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0px;margin-left:8px;&quot;&gt;- AuthScreen&lt;br&gt;- CatalogScreen&lt;br&gt;- CountryDetailScreen&lt;br&gt;- CompareScreen&lt;br&gt;- FavoritesScreen&lt;br&gt;- RecommendationsScreen&lt;br&gt;- SimilarityScreen&lt;br&gt;- ProfileScreen&lt;/p&gt;" vertex="1">
+          <mxGeometry height="230" width="180" x="80" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-5" parent="3W041_3ofSc0jJWsadLt-4" style="shape=component;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-24" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-6" parent="1" style="align=left;overflow=fill;html=1;dropTarget=0;whiteSpace=wrap;" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;ViewModels&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0px;margin-left:8px;&quot;&gt;- AuthViewModel&lt;br&gt;- SessionViewModel&lt;br&gt;- CatalogViewModel&lt;br&gt;- CountryDetailViewModel&lt;br&gt;- SimilarityViewModel&lt;br&gt;- ProfileViewModel&lt;br&gt;- AppSettingsViewModel&lt;/p&gt;" vertex="1">
+          <mxGeometry height="190" width="180" x="80" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-7" parent="3W041_3ofSc0jJWsadLt-6" style="shape=component;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-24" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-8" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-6" style="endArrow=none;html=1;rounded=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;" target="3W041_3ofSc0jJWsadLt-4" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="150" y="250" as="sourcePoint" />
+            <mxPoint x="200" y="200" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Presentation Layer" vertex="1">
+          <mxGeometry height="30" width="135" x="107.5" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-10" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="700" width="280" x="360" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Domain Layer" vertex="1">
+          <mxGeometry height="30" width="120" x="440" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-12" parent="1" style="align=left;overflow=fill;html=1;dropTarget=0;whiteSpace=wrap;" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;UseCases&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0px;margin-left:8px;&quot;&gt;- GetCountries&lt;br&gt;- GetCountryDetails&lt;br&gt;- GetRecommendations&lt;br&gt;- UpdatePreferences&lt;br&gt;- ToggleFavorite&lt;br&gt;- GetFavorites&lt;br&gt;- GetFavoriteFolders&lt;br&gt;- FindSimilarCountries&lt;br&gt;- GetCurrentCountryCode&lt;br&gt;- Login&lt;br&gt;- Register&lt;br&gt;- GetCountryEconomy&lt;br&gt;- GetNews&lt;br&gt;- и др.&lt;/p&gt;" vertex="1">
+          <mxGeometry height="260" width="180" x="410" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-13" parent="3W041_3ofSc0jJWsadLt-12" style="shape=component;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-24" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-14" parent="1" style="align=left;overflow=fill;html=1;dropTarget=0;whiteSpace=wrap;" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;Repository Interfaces&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0px;margin-left:8px;&quot;&gt;- CountryRepository&lt;br&gt;- UserRepository&lt;br&gt;- RecommendationRepository&lt;br&gt;- SimilarityRepository&lt;br&gt;- DataRepository&lt;br&gt;- AuthRepository&lt;br&gt;- CurrentCountryRepository&lt;br&gt;- AppSettingsRepository&lt;/p&gt;" vertex="1">
+          <mxGeometry height="170" width="180" x="410" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-15" parent="3W041_3ofSc0jJWsadLt-14" style="shape=component;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-24" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-16" parent="1" style="align=left;overflow=fill;html=1;dropTarget=0;whiteSpace=wrap;" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;Entities&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0px;margin-left:8px;&quot;&gt;- Country&lt;br&gt;- CountryMetrics&lt;br&gt;- Preference&lt;br&gt;- UserPreferences&lt;br&gt;- Recommendation&lt;br&gt;- SimilarCountry&lt;br&gt;- FavoriteCountry&lt;br&gt;- FavoriteFolder&lt;br&gt;- AuthToken&lt;br&gt;- AppSettings&lt;/p&gt;" vertex="1">
+          <mxGeometry height="150" width="180" x="410" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-17" parent="3W041_3ofSc0jJWsadLt-16" style="shape=component;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-24" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-20" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-12" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=halfCircle;endFill=0;endSize=6;strokeWidth=1;sketch=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="3W041_3ofSc0jJWsadLt-22" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="540" y="340" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-21" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-14" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=oval;endFill=0;sketch=0;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;endSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;" target="3W041_3ofSc0jJWsadLt-22" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="500" y="340" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-22" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;aspect=fixed;fillColor=none;strokeColor=none;resizable=0;perimeter=centerPerimeter;rotatable=0;allowArrows=0;points=[];outlineConnect=1;" value="" vertex="1">
+          <mxGeometry height="10" width="10" x="495" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-23" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="420" width="500" x="700" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-24" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Data Layer" vertex="1">
+          <mxGeometry height="30" width="90" x="915" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-25" parent="1" style="align=left;overflow=fill;html=1;dropTarget=0;whiteSpace=wrap;" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;Repository Implementations&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0px;margin-left:8px;&quot;&gt;- CountryRepositoryImpl&lt;br&gt;- UserRepositoryImpl&lt;br&gt;- RecommendationRepositoryImpl&lt;br&gt;- SimilarityRepositoryImpl&lt;br&gt;- CurrentCountryRepositoryImpl&lt;br&gt;- DataRepositoryImpl&lt;br&gt;- AuthRepositoryImpl&lt;/p&gt;" vertex="1">
+          <mxGeometry height="150" width="180" x="1010" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-26" parent="3W041_3ofSc0jJWsadLt-25" style="shape=component;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-24" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-27" parent="1" style="align=left;overflow=fill;html=1;dropTarget=0;whiteSpace=wrap;" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;AzimuthApi&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0px;margin-left:8px;&quot;&gt;- Retrofit&lt;br&gt;- REST API /api/v1&lt;/p&gt;" vertex="1">
+          <mxGeometry height="90" width="160" x="720" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-28" parent="3W041_3ofSc0jJWsadLt-27" style="shape=component;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-24" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-29" parent="1" style="align=left;overflow=fill;html=1;dropTarget=0;whiteSpace=wrap;" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;AzimuthDatabase (Room)&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0px;margin-left:8px;&quot;&gt;- кэш каталога стран&lt;br&gt;- кэш избранного и папок&lt;/p&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="1010" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-30" parent="3W041_3ofSc0jJWsadLt-29" style="shape=component;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-24" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-46" parent="1" style="align=left;overflow=fill;html=1;dropTarget=0;whiteSpace=wrap;" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;DataStore (Preferences)&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0px;margin-left:8px;&quot;&gt;- AuthTokenStore — сессия (JWT, email)&lt;br&gt;- AppSettingsDataStore — язык, тема&lt;/p&gt;" vertex="1">
+          <mxGeometry height="150" width="150" x="725" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-31" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-6" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=halfCircle;endFill=0;endSize=6;strokeWidth=1;sketch=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="3W041_3ofSc0jJWsadLt-33" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="370" y="435" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-32" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-12" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=oval;endFill=0;sketch=0;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" target="3W041_3ofSc0jJWsadLt-33" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="330" y="200" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-33" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;aspect=fixed;fillColor=none;strokeColor=none;resizable=0;perimeter=centerPerimeter;rotatable=0;allowArrows=0;points=[];outlineConnect=1;" value="" vertex="1">
+          <mxGeometry height="10" width="10" x="330" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-34" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-25" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=halfCircle;endFill=0;endSize=6;strokeWidth=1;sketch=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="3W041_3ofSc0jJWsadLt-36" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="880" y="222" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-35" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-27" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=oval;endFill=0;sketch=0;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;endSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.148;entryY=0.508;entryDx=0;entryDy=0;entryPerimeter=0;" target="3W041_3ofSc0jJWsadLt-36" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="840" y="222" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-36" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;aspect=fixed;fillColor=none;strokeColor=none;resizable=0;perimeter=centerPerimeter;rotatable=0;allowArrows=0;points=[];outlineConnect=1;" value="" vertex="1">
+          <mxGeometry height="10" width="10" x="905" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-37" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-25" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=halfCircle;endFill=0;endSize=6;strokeWidth=1;sketch=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="3W041_3ofSc0jJWsadLt-39" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1110" y="222" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-38" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-29" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=oval;endFill=0;sketch=0;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;endSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;" target="3W041_3ofSc0jJWsadLt-39" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1070" y="222" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-39" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;aspect=fixed;fillColor=none;strokeColor=none;resizable=0;perimeter=centerPerimeter;rotatable=0;allowArrows=0;points=[];outlineConnect=1;" value="" vertex="1">
+          <mxGeometry height="10" width="10" x="1095" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-47" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-46" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=oval;endFill=0;sketch=0;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="860" y="145" as="sourcePoint" />
+            <mxPoint x="930" y="145" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-41" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-16" style="endArrow=none;html=1;rounded=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;" target="3W041_3ofSc0jJWsadLt-14" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="450" y="570" as="sourcePoint" />
+            <mxPoint x="500" y="540" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-42" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-14" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=halfCircle;endFill=0;endSize=6;strokeWidth=1;sketch=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="455" as="sourcePoint" />
+            <mxPoint x="680" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-43" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-25" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=oval;endFill=0;sketch=0;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;endSize=10;exitX=0;exitY=0.75;exitDx=0;exitDy=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+            <mxPoint x="660" y="145" as="sourcePoint" />
+            <mxPoint x="680" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="3W041_3ofSc0jJWsadLt-44" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;aspect=fixed;fillColor=none;strokeColor=none;resizable=0;perimeter=centerPerimeter;rotatable=0;allowArrows=0;points=[];outlineConnect=1;" value="" vertex="1">
+          <mxGeometry height="10" width="10" x="760" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="Yhq5_PFTEuOOGhc2Tevr-3" edge="1" parent="1" source="3W041_3ofSc0jJWsadLt-25" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=halfCircle;endFill=0;endSize=6;strokeWidth=1;sketch=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1015" y="130" as="sourcePoint" />
+            <mxPoint x="930" y="145" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
