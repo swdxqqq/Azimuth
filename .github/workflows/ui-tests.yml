@@ -70,9 +70,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            cd azimuth-mobile
-            chmod +x gradlew
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            cd azimuth-mobile && chmod +x gradlew && ./gradlew :app:connectedDebugAndroidTest --stacktrace
 
       - name: Upload test reports
         if: always()
