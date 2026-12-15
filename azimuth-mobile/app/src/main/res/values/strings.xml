@@ -66,7 +66,7 @@
     <string name="economic_trends">Economic Trends</string>
     <string name="economic_trends_period">IMF WEO · 2020–2024 actual · 2025 estimate</string>
     <string name="climate_score_meaning">What does Climate Score mean?</string>
-    <string name="climate_score_explanation">It estimates how comfortable the temperature is in the country’s capital based on your preferred annual average.</string>
+    <string name="climate_score_explanation">Climate Score shows how comfortable the climate is in the country’s capital: the score is highest for mild temperatures around 15–25 °C and drops as temperatures move further away from that comfort range. Your preferred average temperature is applied separately when ranking recommendations.</string>
     <string name="got_it">Got it</string>
     <string name="find_your_country">Find your country</string>
     <string name="set_priorities">Set priorities</string>

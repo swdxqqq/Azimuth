@@ -66,7 +66,7 @@
     <string name="economic_trends">Экономическая динамика</string>
     <string name="economic_trends_period">МВФ · факт за 2020–2024 · оценка за 2025</string>
     <string name="climate_score_meaning">Что означает оценка климата?</string>
-    <string name="climate_score_explanation">Оценка показывает, насколько комфортна температура в столице страны относительно выбранной вами среднегодовой температуры.</string>
+    <string name="climate_score_explanation">Оценка климата показывает, насколько комфортен климат в столице страны: максимальная оценка соответствует мягкой температуре в пределах 15–25 °C, а чем дальше температура выходит из этого диапазона, тем ниже оценка. Ваша предпочитаемая среднегодовая температура учитывается отдельно при расчёте рекомендаций.</string>
     <string name="got_it">Понятно</string>
     <string name="find_your_country">Найдите свою страну</string>
     <string name="set_priorities">Настроить приоритеты</string>

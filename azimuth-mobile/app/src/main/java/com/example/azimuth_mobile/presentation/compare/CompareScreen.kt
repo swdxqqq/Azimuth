@@ -66,7 +66,6 @@ private data class ComparisonMetric(
 private val comparisonMetrics = listOf(
     ComparisonMetric(R.string.cost_of_living_index, CountryMetrics::costOfLiving),
     ComparisonMetric(R.string.rent_index, CountryMetrics::rentIndex),
-    ComparisonMetric(R.string.cost_of_living_plus_rent, CountryMetrics::costOfLivingPlusRent),
     ComparisonMetric(R.string.purchasing_power_index, CountryMetrics::purchasingPower),
     ComparisonMetric(R.string.property_price_to_income_ratio, CountryMetrics::propertyPriceToIncome),
     ComparisonMetric(R.string.human_development_index, CountryMetrics::hdi) { value ->

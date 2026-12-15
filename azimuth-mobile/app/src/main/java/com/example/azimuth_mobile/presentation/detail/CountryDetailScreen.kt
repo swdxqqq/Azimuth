@@ -176,10 +176,6 @@ private fun CountryDetailContent(
         indexMetric(stringResource(R.string.cost_of_living_index), countryMetrics?.costOfLiving),
         indexMetric(stringResource(R.string.rent_index), countryMetrics?.rentIndex),
         indexMetric(
-            stringResource(R.string.cost_of_living_plus_rent),
-            countryMetrics?.costOfLivingPlusRent
-        ),
-        indexMetric(
             stringResource(R.string.property_price_to_income_ratio),
             countryMetrics?.propertyPriceToIncome
         )
