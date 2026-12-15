@@ -1,14 +1,16 @@
-name: Android UI Tests
+name: Android CI
 
 on:
   push:
+    branches: [main, feature]
     tags:
       - 'v*'
+  pull_request:
   workflow_dispatch:
 
 jobs:
-  ui-tests:
-    name: Instrumented Compose UI tests
+  unit-tests:
+    name: Unit tests and coverage
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -19,6 +21,39 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+
+      - name: Run unit tests and Kover
+        working-directory: azimuth-mobile
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:koverXmlReport --stacktrace
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: |
+            azimuth-mobile/app/build/reports/tests/
+            azimuth-mobile/app/build/reports/kover/
+            azimuth-mobile/app/build/test-results/
+          if-no-files-found: ignore
+
+  ui-tests:
+    name: Instrumented Compose UI tests
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
 
       - name: Enable KVM
         run: |
@@ -36,6 +71,7 @@ jobs:
           disable-animations: true
           script: |
             cd azimuth-mobile
+            chmod +x gradlew
             ./gradlew :app:connectedDebugAndroidTest --stacktrace
 
       - name: Upload test reports
